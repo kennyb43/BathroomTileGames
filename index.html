@@ -134,7 +134,7 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
    <div class="big"><div><b id="tot">0</b><small>squares found</small></div><div><b id="best">–</b><small>biggest so far</small></div></div>
   </div>
   <div class="card"><h2>Squares on this floor</h2><div id="score"></div>
-   <label class="tog"><input type="checkbox" id="show" checked> Show found squares</label>
+   <label class="tog"><input type="checkbox" id="light"> Show found squares as light dashed outlines</label>
   </div>
   <div class="card" id="hsCard" hidden><h2 id="hsH">High scores</h2><ol class="best" id="hsList"></ol><p class="note" id="hsNote"></p></div>
   <div class="card"><h2 id="bestH">Your best scores</h2><ol class="best" id="bestList"></ol><p class="note" id="bestNote"></p></div>
@@ -143,7 +143,7 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
     <li>Drag from one corner of a square to the opposite corner and let go — or tap/click its four corners in turn.</li>
     <li>To back out of a drag, slide back to where you started or off the board.</li>
     <li>A square counts when all four edges run between tiles, never through one.</li>
-    <li>Only squares 4×4 and bigger count.</li>
+    <li>Only squares 4×4 and bigger count, and not ones that fill the whole height of the floor.</li>
     <li>Timed: 1 point for a 4×4, 2 for a 5×5, and so on. Clear a floor for +3, a fresh one and bonus time (half of what the last floor got). Pause (or <kbd>P</kbd>) hides the floor and stops the clock.</li>
     <li>While tracing corners: Undo and Cancel appear above the board (or <kbd>Backspace</kbd> / right-click and <kbd>Esc</kbd>).</li>
    </ul>
@@ -309,7 +309,7 @@ function cutTiles(x,y,n){
 }
 function enumerate(){
   G.bySize={};
-  for(let n=MIN;n<=Math.min(G.cols,G.rows);n++){
+  for(let n=MIN;n<Math.min(G.cols,G.rows);n++){ // a square as tall as the floor doesn't count
     const list=[];
     for(let y=0;y+n<=G.rows;y++)for(let x=0;x+n<=G.cols;x++){const {cut,single}=cutTiles(x,y,n);if(!cut.length&&!single)list.push(`${x},${y},${n}`)}
     if(list.length)G.bySize[n]=list;
@@ -346,8 +346,10 @@ function build(){
 }
 function sqRect(key,parent,attrs){const [x,y,n]=key.split(',').map(Number);return el('rect',{x:vx(x),y:vy(y),width:n*U,height:n*U,...attrs},parent)}
 function drawFound(){
-  gFound.innerHTML='';if(!$('show').checked)return;
-  [...found].sort((a,b)=>+b.split(',')[2]-+a.split(',')[2]).forEach(k=>{const n=+k.split(',')[2];sqRect(k,gFound,{fill:col(n),'fill-opacity':.12,stroke:col(n),'stroke-width':4,rx:2})});
+  gFound.innerHTML='';const light=$('light').checked;
+  [...found].sort((a,b)=>+b.split(',')[2]-+a.split(',')[2]).forEach(k=>{const n=+k.split(',')[2];
+    if(light)sqRect(k,gFound,{fill:'none',stroke:col(n),'stroke-width':2.5,'stroke-dasharray':'7 6','stroke-opacity':.75,rx:2});
+    else sqRect(k,gFound,{fill:col(n),'fill-opacity':.12,stroke:col(n),'stroke-width':4,rx:2})});
 }
 function drawPath(){
   gDraw.innerHTML='';
@@ -409,6 +411,7 @@ function evaluate(){
   if(!rect)return fail("Those corners don't make a square — try again.");
   if(n!==y1-y0)return fail(`That's a ${x1-x0}×${y1-y0} rectangle, not a square.`);
   if(n<MIN)return fail(`Go bigger — only squares ${MIN}×${MIN} and up count.`);
+  if(n>=G.rows)return fail("Squares that fill the whole height of the floor don't count.");
   const {cut}=cutTiles(x0,y0,n);
   if(cut.length){
     for(const id of cut){const t=G.tiles[id];el('rect',{x:vx(t.x)+3,y:vy(t.y)+3,width:t.w*U-6,height:t.h*U-6,rx:4,fill:'#d1432d','fill-opacity':.45},gFlash)}
@@ -631,7 +634,8 @@ $('ov').addEventListener('click',e=>{
   else if(e.target.id==='minRes'){const c=$('ovc'),m=c.classList.toggle('min');e.target.textContent=m?'Show':'Hide';e.target.setAttribute('aria-expanded',!m)}
 });
 $('score').addEventListener('click',e=>{const b=e.target.closest('.hint');if(b)hint(+b.dataset.n)});
-$('show').addEventListener('change',drawFound);
+$('light').checked=LS.get('grout-light',false);
+$('light').addEventListener('change',()=>{LS.set('grout-light',$('light').checked);drawFound()});
 $('new').addEventListener('click',()=>newFloor());
 $('size').addEventListener('change',()=>{renderBest();renderHS();loadHS($('size').value);newFloor()});
 $('mFree').addEventListener('click',()=>setMode('free'));
