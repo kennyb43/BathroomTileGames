@@ -114,6 +114,7 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
    <div class="seg" role="group" aria-label="Mode"><button id="mFree" aria-pressed="true">Free play</button><button id="mTimed" aria-pressed="false">Timed</button></div>
    <div class="stat" id="stat"></div>
    <div class="edit" id="edit" style="visibility:hidden"><button class="btn" id="undoB">Undo</button><button class="btn" id="cancelB">Cancel</button></div>
+   <button class="btn" id="pauseB" hidden>Pause</button>
    <button class="icon" id="snd" aria-label="Mute sounds" title="Sound"></button>
   </div>
   <div class="board"><svg id="svg" aria-label="Tile floor"></svg>
@@ -135,7 +136,7 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
     <li>To back out of a drag, slide back to where you started or off the board.</li>
     <li>A square counts when all four edges run between tiles, never through one.</li>
     <li>Only squares 4×4 and bigger count.</li>
-    <li>Timed: 1 point for a 4×4, 2 for a 5×5, and so on. Clear a floor for +3 and a fresh one.</li>
+    <li>Timed: 1 point for a 4×4, 2 for a 5×5, and so on. Clear a floor for +3 and a fresh one. Pause (or <kbd>P</kbd>) hides the floor and stops the clock.</li>
     <li>While tracing corners: Undo and Cancel appear above the board (or <kbd>Backspace</kbd> / right-click and <kbd>Esc</kbd>).</li>
    </ul>
   </div>
@@ -381,9 +382,10 @@ function score(){
 const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function secsLeft(){return Math.max(0,Math.ceil((T.end-performance.now())/1000))}
 function stat(){
+  const pb=$('pauseB');pb.hidden=!(mode==='timed'&&(T.running||T.paused));pb.textContent=T.paused?'Resume':'Pause';
   const sz=$('size').value,top=(BEST[sz]||[])[0];
   if(mode==='free'){$('stat').innerHTML=`<span><b>${found.size}</b><small>of ${G?total():0} found</small></span>`;return}
-  const s=T.running?secsLeft():T.over?0:TIME[sz];
+  const s=T.running?secsLeft():T.paused?Math.ceil(T.left/1000):T.over?0:TIME[sz];
   $('stat').innerHTML=`<span class="${T.running&&s<=10?'low':''}"><b>${fmt(s)}</b><small>left</small></span><span><b>${T.score}</b><small>points</small></span><span><b>${top?top.s:'–'}</b><small>best</small></span>`;
 }
 
@@ -415,7 +417,7 @@ function newFloor(s,keepRound){
 
 /* ---------- timed rounds ---------- */
 function showStart(){
-  stopTimer();T.running=false;T.over=false;T.score=0;
+  stopTimer();T.running=false;T.paused=false;T.over=false;T.score=0;svg.style.visibility='';
   const sz=$('size').value;
   $('ov').hidden=false;$('ov').classList.remove('end');$('ov').style.placeItems='';
   $('ovc').innerHTML=`<h2>Timed round</h2><p>${NAMES[sz]} floor · ${fmt(TIME[sz])} on the clock</p><ul><li>1 point for a 4×4, 2 for a 5×5, 3 for a 6×6…</li><li>Clear every square on a floor for +${CLEAR_BONUS} and a fresh floor.</li><li>Hints cost ${HINT_COST} seconds.</li></ul><button class="btn pri" id="go">Start</button>`;
@@ -424,13 +426,32 @@ function showStart(){
 function startRound(){
   newFloor(null,true);
   const n=total();msg(`Go! ${n} square${n>1?'s':''} hiding on this floor.`,'info');
-  T.running=true;T.over=false;T.score=0;T.clears=0;T.lastSec=null;T.end=performance.now()+TIME[$('size').value]*1000;
-  $('ov').hidden=true;$('ov').classList.remove('end');play('start');stat();
+  T.running=true;T.paused=false;T.over=false;T.score=0;T.clears=0;svg.style.visibility='';T.lastSec=null;T.end=performance.now()+TIME[$('size').value]*1000;
+  $('ov').hidden=true;$('ov').classList.remove('end');play('start');startTicker();stat();
+}
+function startTicker(){
+  stopTimer();
   T.iv=setInterval(()=>{
     const s=secsLeft();
     if(s!==T.lastSec){T.lastSec=s;if(s<=10&&s>0)play('tick',s<=3);stat()}
     if(s<=0)endRound();
   },100);
+}
+function pauseRound(){
+  if(!T.running)return;
+  T.left=Math.max(0,T.end-performance.now());T.running=false;T.paused=true;stopTimer();
+  drag=null;cur=null;drawPath();
+  svg.style.visibility='hidden';
+  $('ov').classList.remove('end');$('ov').style.placeItems='';$('ov').hidden=false;$('ovc').classList.remove('min');
+  $('ovc').innerHTML=`<h2>Paused</h2><p>${fmt(Math.ceil(T.left/1000))} left · ${T.score} point${T.score===1?'':'s'} so far</p><p>The floor is hidden until you come back.</p><div class="ovb"><button class="btn pri" id="resume">Resume</button></div>`;
+  play('cancel');stat();
+  $('resume').focus({preventScroll:true});
+}
+function resumeRound(){
+  if(!T.paused)return;
+  T.paused=false;T.running=true;T.end=performance.now()+T.left;T.lastSec=null;
+  svg.style.visibility='';$('ov').hidden=true;
+  play('start');startTicker();stat();
 }
 function stopTimer(){if(T.iv){clearInterval(T.iv);T.iv=null}}
 function endRound(){
@@ -466,7 +487,7 @@ function renderBest(){
 function setMode(m){
   if(m===mode)return;
   mode=m;$('mFree').setAttribute('aria-pressed',m==='free');$('mTimed').setAttribute('aria-pressed',m==='timed');
-  stopTimer();T.running=false;T.over=false;
+  stopTimer();T.running=false;T.paused=false;T.over=false;svg.style.visibility='';
   if(m==='free'){$('ov').hidden=true;newFloor()}
   else{newFloor()}
 }
@@ -526,13 +547,17 @@ svg.addEventListener('pointerleave',e=>{if(!drag){cur=null;drawPath()}});
 svg.addEventListener('contextmenu',e=>e.preventDefault());
 $('undoB').addEventListener('click',undo);
 $('cancelB').addEventListener('click',cancel);
+$('pauseB').addEventListener('click',()=>T.paused?resumeRound():pauseRound());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&T.running)pauseRound()});
 document.addEventListener('keydown',e=>{
+  if(mode==='timed'&&(e.key==='p'||e.key==='P')&&(T.running||T.paused)&&!e.target.closest('input,select')){T.paused?resumeRound():pauseRound();return}
   if(!canPlay())return;
   if(e.key==='Escape')cancel();
   else if(e.key==='Backspace'&&pts.length){e.preventDefault();undo()}
 });
 $('ov').addEventListener('click',e=>{
   if(e.target.id==='go'||e.target.id==='again')startRound();
+  else if(e.target.id==='resume')resumeRound();
   else if(e.target.id==='toFree')setMode('free');
   else if(e.target.id==='minRes'){const c=$('ovc'),m=c.classList.toggle('min');e.target.textContent=m?'Show':'Hide';e.target.setAttribute('aria-expanded',!m)}
 });
