@@ -63,6 +63,13 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-
 .ov.end .ovb .btn{min-height:38px;padding:0 12px}
 .ovc.min .full{display:none}
 .ovc .x{float:right;border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:4px 0 8px 8px;min-height:32px}
+.hsf{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.hsf label{display:block;font-weight:600;margin-bottom:6px;color:var(--ink)}
+.hsf input{width:100%;min-height:44px;font:16px Inter,sans-serif;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.hsf input:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.hsf .err{color:var(--bad);font-size:13px;margin:6px 0 0}
+.ok{color:var(--good);font-weight:600}
+ol.best li .who{color:var(--ink);font-size:15px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .key{display:inline-block;width:16px;height:12px;vertical-align:-1px;margin-right:6px;border:2px dashed var(--muted);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 45%,transparent) 0 3px,transparent 3px 6px);border-radius:2px}
 .ovc{background:var(--panel);border-radius:16px;padding:clamp(18px,3vw,30px);max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
 .ovc h2{font:700 clamp(26px,3.4vw,34px)/1.1 Outfit,sans-serif;margin:0 0 8px}
@@ -129,7 +136,8 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
   <div class="card"><h2>Squares on this floor</h2><div id="score"></div>
    <label class="tog"><input type="checkbox" id="show" checked> Show found squares</label>
   </div>
-  <div class="card"><h2 id="bestH">Best timed scores</h2><ol class="best" id="bestList"></ol><p class="note" id="bestNote"></p></div>
+  <div class="card" id="hsCard" hidden><h2 id="hsH">High scores</h2><ol class="best" id="hsList"></ol><p class="note" id="hsNote"></p></div>
+  <div class="card"><h2 id="bestH">Your best scores</h2><ol class="best" id="bestList"></ol><p class="note" id="bestNote"></p></div>
   <div class="card"><h2>How to play</h2>
    <ul class="how">
     <li>Drag from one corner of a square to the opposite corner and let go — or tap/click its four corners in turn.</li>
@@ -185,6 +193,64 @@ async function saveCloud(){if(!cloud)return;try{await cloud.set({best:BEST})}cat
     if(changed)saveCloud();
   }catch(e){cloud=null}
 })();
+
+/* ---------- shared high-score board (Supabase) ----------
+   Fill in your project's URL and publishable (anon) key to turn it on.
+   Both are meant to be public; the database rules decide what players can do. */
+const SB_URL='https://adfytmbbuxdttwkiiyul.supabase.co',SB_KEY='sb_publishable_5nZRDgXNdjAVAcoAr8aDGw_F0P-lGML';
+const HS={on:!!(SB_URL&&SB_KEY),cache:{},err:false,myId:null,size:10};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function sb(path,opts){
+  opts=opts||{};
+  const h={apikey:SB_KEY,'Content-Type':'application/json',...(opts.headers||{})};
+  if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY; // legacy anon keys are JWTs
+  const r=await fetch(SB_URL.replace(/\/+$/,'')+'/rest/v1/'+path,{...opts,headers:h});
+  if(!r.ok){let t='';try{t=(await r.json()).message||''}catch(e){}const e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e}
+  return r.status===204?null:r.json();
+}
+async function loadHS(sz){
+  if(!HS.on)return [];
+  try{
+    const rows=await sb(`scores?select=id,name,score,floors_cleared,created_at&floor=eq.${sz}&order=score.desc,created_at.asc&limit=${HS.size}`);
+    HS.cache[sz]=Array.isArray(rows)?rows:[];HS.err=false;
+  }catch(e){HS.err=true}
+  if(sz===$('size').value)renderHS();
+  return HS.cache[sz]||[];
+}
+const qualifies=(list,score)=>score>0&&(list.length<HS.size||score>list[list.length-1].score);
+const BAD=/fuck|shit|cunt|bitch|nigg|fag|slut|whore|dick|cock|pussy|rape|nazi/i;
+function cleanName(v){return String(v||'').replace(/[<>\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
+function renderHS(){
+  const card=$('hsCard');card.hidden=!HS.on;if(!HS.on)return;
+  const sz=$('size').value,list=HS.cache[sz];
+  $('hsH').textContent=`High scores · ${NAMES[sz]}`;
+  $('hsList').innerHTML=(list||[]).map(r=>`<li class="${r.id===HS.myId?'me':''}"><b>${Number(r.score)}</b><span class="who">${esc(r.name)}</span><span>${esc(new Date(r.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></li>`).join('');
+  $('hsNote').textContent=HS.err?"Couldn't reach the high-score board right now.":!list?'Loading…':list.length?'Top 10 from everyone who plays. Finish a timed round high enough to add your name.':'No scores yet — be the first on the board!';
+}
+async function offerHS(run){
+  const slot=$('hsSlot');if(!slot||!HS.on)return;
+  const list=await loadHS(run.sz);
+  if(HS.err||!qualifies(list,run.score)||$('hsSlot')!==slot)return;
+  const rank=list.filter(r=>r.score>=run.score).length+1;
+  slot.innerHTML=`<form class="hsf" id="hsForm" novalidate><label for="hsName">You made the high-score board at #${rank}! Your name:</label><input id="hsName" maxlength="20" autocomplete="nickname" spellcheck="false" value="${esc(LS.get('grout-name',''))}"><p class="err" id="hsErr" hidden></p><div class="ovb"><button class="btn pri" id="hsSave">Save</button><button type="button" class="btn" id="hsSkip">Skip</button></div></form>`;
+  play('best');
+  const inp=$('hsName');inp.focus({preventScroll:true});inp.select();
+  $('hsSkip').onclick=()=>{slot.innerHTML=''};
+  $('hsForm').onsubmit=async e=>{
+    e.preventDefault();
+    const name=cleanName(inp.value),err=$('hsErr');
+    const show=t=>{err.textContent=t;err.hidden=false};
+    if(!name)return show('Type a name first.');
+    if(BAD.test(name.replace(/[^a-z]/gi,'')))return show('Please pick a different name.');
+    const btn=$('hsSave');btn.disabled=true;btn.textContent='Saving…';
+    try{
+      const rows=await sb('scores',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name,score:run.score,floor:run.sz,floors_cleared:run.clears})});
+      HS.myId=rows&&rows[0]&&rows[0].id;LS.set('grout-name',name);
+      const fresh=await loadHS(run.sz),pos=fresh.findIndex(r=>r.id===HS.myId);
+      slot.innerHTML=`<p class="hsf ok">${pos>=0?`Saved — you're #${pos+1} on the board!`:'Saved!'}</p>`;
+    }catch(ex){btn.disabled=false;btn.textContent='Try again';show(ex.status===400||ex.status===409?"That score wasn't accepted.":"Couldn't save — check your connection and try again.")}
+  };
+}
 
 /* ---------- sound: small synthesized effects ---------- */
 let AC=null;
@@ -476,13 +542,14 @@ function endRound(){
   }
   $('ov').style.placeItems=Object.keys(q).sort((a,b)=>q[a]-q[b])[0];
   $('ov').hidden=false;$('ov').classList.add('end');$('ovc').classList.remove('min');
-  $('ovc').innerHTML=`<button class="x" id="minRes" aria-expanded="true">Hide</button><h2>Time's up!</h2><div class="full">${isBest?'<span class="nb">New best score</span>':''}<div class="score">${T.score}</div><p>${T.score===1?'point':'points'}${T.clears?` · ${T.clears} floor${T.clears>1?'s':''} cleared`:''}${!isBest&&rank>=0?` · #${rank+1} on your list`:''}</p>${missed?`<p><span class="key"></span>${missed} square${missed>1?'s':''} you missed</p>`:''}</div><div class="ovb"><button class="btn pri" id="again">Play again</button><button class="btn" id="toFree">Free play</button></div>`;
+  $('ovc').innerHTML=`<button class="x" id="minRes" aria-expanded="true">Hide</button><h2>Time's up!</h2><div class="full">${isBest?'<span class="nb">New best score</span>':''}<div class="score">${T.score}</div><p>${T.score===1?'point':'points'}${T.clears?` · ${T.clears} floor${T.clears>1?'s':''} cleared`:''}${!isBest&&rank>=0?` · #${rank+1} on your list`:''}</p>${missed?`<p><span class="key"></span>${missed} square${missed>1?'s':''} you missed</p>`:''}<div id="hsSlot"></div></div><div class="ovb"><button class="btn pri" id="again">Play again</button><button class="btn" id="toFree">Free play</button></div>`;
   msg(missed?`Round over — ${T.score} point${T.score===1?'':'s'}. The striped, dashed squares are the ones you missed.`:`Round over — ${T.score} point${T.score===1?'':'s'}.`,'info');
   $('again').focus({preventScroll:true});
+  offerHS({sz,score:T.score,clears:T.clears});
 }
 function renderBest(){
   const sz=$('size').value,list=BEST[sz]||[];
-  $('bestH').textContent=`Best timed scores · ${NAMES[sz]}`;
+  $('bestH').textContent=`Your best scores · ${NAMES[sz]}`;
   $('bestList').innerHTML=list.length?list.map(r=>`<li class="${lastRun&&r.t===lastRun.t?'me':''}"><b>${Number(r.s)}</b> point${r.s===1?'':'s'}<span>${new Date(r.t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join(''):'';
   $('bestNote').textContent=list.length?(cloud?'Saved to your account.':'Saved in this browser.'):'No timed rounds on this floor size yet.';
 }
@@ -566,11 +633,11 @@ $('ov').addEventListener('click',e=>{
 $('score').addEventListener('click',e=>{const b=e.target.closest('.hint');if(b)hint(+b.dataset.n)});
 $('show').addEventListener('change',drawFound);
 $('new').addEventListener('click',()=>newFloor());
-$('size').addEventListener('change',()=>{renderBest();newFloor()});
+$('size').addEventListener('change',()=>{renderBest();renderHS();loadHS($('size').value);newFloor()});
 $('mFree').addEventListener('click',()=>setMode('free'));
 $('mTimed').addEventListener('click',()=>setMode('timed'));
 $('snd').addEventListener('click',()=>{muted=!muted;LS.set('grout-muted',muted);sndIcon();if(!muted)play('point',0)});
-sndIcon();renderBest();newFloor();
+sndIcon();renderBest();renderHS();loadHS($('size').value);newFloor();
 }
 </script>
 </body>
