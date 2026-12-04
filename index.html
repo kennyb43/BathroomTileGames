@@ -136,7 +136,7 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
     <li>To back out of a drag, slide back to where you started or off the board.</li>
     <li>A square counts when all four edges run between tiles, never through one.</li>
     <li>Only squares 4×4 and bigger count.</li>
-    <li>Timed: 1 point for a 4×4, 2 for a 5×5, and so on. Clear a floor for +3 and a fresh one. Pause (or <kbd>P</kbd>) hides the floor and stops the clock.</li>
+    <li>Timed: 1 point for a 4×4, 2 for a 5×5, and so on. Clear a floor for +3, a fresh one and bonus time (half of what the last floor got). Pause (or <kbd>P</kbd>) hides the floor and stops the clock.</li>
     <li>While tracing corners: Undo and Cancel appear above the board (or <kbd>Backspace</kbd> / right-click and <kbd>Esc</kbd>).</li>
    </ul>
   </div>
@@ -148,7 +148,7 @@ const MIN=4,U=40,P=10,NS='http://www.w3.org/2000/svg';
 const DIMS={small:[12,8],medium:[17,11],large:[24,15]};
 const TIME={small:90,medium:150,large:240};
 const NAMES={small:'Small',medium:'Medium',large:'Large'};
-const CLEAR_BONUS=3,HINT_COST=10;
+const CLEAR_BONUS=3,HINT_COST=10,MIN_BONUS_TIME=10;
 const COLORS=['','','','','#e0a32e','#e0663a','#b25bd0','#d63c78','#1f8a96','#5b8fd6','#2fa37a','#7a5c3a'];
 const col=n=>COLORS[Math.min(n,COLORS.length-1)];
 const pts4=n=>n-MIN+1;
@@ -357,8 +357,10 @@ function evaluate(){
   if(found.size===total()){
     play('good',n);setTimeout(()=>play('sweep'),350);
     if(timed){
-      T.score+=CLEAR_BONUS;T.clears++;
-      msg(`${pre}Floor cleared — +${CLEAR_BONUS} bonus. Fresh floor coming up…`,'good');
+      // each new floor gets half the time the previous floor was given
+      T.alloc=Math.max(MIN_BONUS_TIME,Math.round(T.alloc/2));T.end+=T.alloc*1000;
+      T.score+=CLEAR_BONUS;T.clears++;stat();
+      msg(`${pre}Floor cleared — +${CLEAR_BONUS} points and +${fmt(T.alloc)} on the clock. Fresh floor coming up…`,'good');
       finish(col(n),1300,()=>{if(T.running)newFloor(null,true)});
     }else{msg('Clean sweep! Every square on this floor found.','good');finish(col(n),700)}
   }else{
@@ -420,13 +422,13 @@ function showStart(){
   stopTimer();T.running=false;T.paused=false;T.over=false;T.score=0;svg.style.visibility='';
   const sz=$('size').value;
   $('ov').hidden=false;$('ov').classList.remove('end');$('ov').style.placeItems='';
-  $('ovc').innerHTML=`<h2>Timed round</h2><p>${NAMES[sz]} floor · ${fmt(TIME[sz])} on the clock</p><ul><li>1 point for a 4×4, 2 for a 5×5, 3 for a 6×6…</li><li>Clear every square on a floor for +${CLEAR_BONUS} and a fresh floor.</li><li>Hints cost ${HINT_COST} seconds.</li></ul><button class="btn pri" id="go">Start</button>`;
+  $('ovc').innerHTML=`<h2>Timed round</h2><p>${NAMES[sz]} floor · ${fmt(TIME[sz])} on the clock</p><ul><li>1 point for a 4×4, 2 for a 5×5, 3 for a 6×6…</li><li>Clear every square on a floor for +${CLEAR_BONUS} points and a fresh floor, plus extra time: half of what the last floor got (${fmt(Math.round(TIME[sz]/2))}, then ${fmt(Math.max(MIN_BONUS_TIME,Math.round(TIME[sz]/4)))}, and so on).</li><li>Hints cost ${HINT_COST} seconds.</li></ul><button class="btn pri" id="go">Start</button>`;
   $('go').focus({preventScroll:true});
 }
 function startRound(){
   newFloor(null,true);
   const n=total();msg(`Go! ${n} square${n>1?'s':''} hiding on this floor.`,'info');
-  T.running=true;T.paused=false;T.over=false;T.score=0;T.clears=0;svg.style.visibility='';T.lastSec=null;T.end=performance.now()+TIME[$('size').value]*1000;
+  T.running=true;T.paused=false;T.over=false;T.score=0;T.clears=0;svg.style.visibility='';T.lastSec=null;T.alloc=TIME[$('size').value];T.end=performance.now()+T.alloc*1000;
   $('ov').hidden=true;$('ov').classList.remove('end');play('start');startTicker();stat();
 }
 function startTicker(){
