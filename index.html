@@ -134,7 +134,7 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
    <div class="big"><div><b id="tot">0</b><small>squares found</small></div><div><b id="best">–</b><small>biggest so far</small></div></div>
   </div>
   <div class="card"><h2>Squares on this floor</h2><div id="score"></div>
-   <label class="tog"><input type="checkbox" id="light"> Show found squares as light dashed outlines</label>
+   <label class="tog"><input type="checkbox" id="light"> Show found squares as dashed outlines only</label>
    <label class="tog"><input type="checkbox" id="bold" checked> <span>Rustic tile colors <small style="color:var(--muted)">(terracotta 1×1, blue 1×2, cream 2×2)</small></span></label>
    <label class="tog"><input type="checkbox" id="assist"> <span>Show lines that cut through tiles in red <small style="color:var(--muted)">(free play only)</small></span></label>
   </div>
@@ -161,6 +161,18 @@ const NAMES={small:'Small',medium:'Medium',large:'Large'};
 const CLEAR_BONUS=3,HINT_COST=10,MIN_BONUS_TIME=10;
 const COLORS=['','','','','#e0a32e','#e0663a','#b25bd0','#d63c78','#1f8a96','#5b8fd6','#2fa37a','#7a5c3a'];
 const col=n=>COLORS[Math.min(n,COLORS.length-1)];
+// a more saturated version of a size colour, for the dashed found-square outlines
+const VIVID={};
+function vivid(hex){
+  if(VIVID[hex])return VIVID[hex];
+  let [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+  let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}
+  const S=1,L=Math.min(.55,Math.max(.42,l)); // full saturation, mid lightness
+  const C=(1-Math.abs(2*L-1))*S,X=C*(1-Math.abs((h/60)%2-1)),m=L-C/2;
+  const [R,G,B]=h<60?[C,X,0]:h<120?[X,C,0]:h<180?[0,C,X]:h<240?[0,X,C]:h<300?[X,0,C]:[C,0,X];
+  return VIVID[hex]='#'+[R,G,B].map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('');
+}
 const pts4=n=>n-MIN+1;
 const $=id=>document.getElementById(id);
 const svg=$('svg');
@@ -368,7 +380,9 @@ function sqRect(key,parent,attrs){const [x,y,n]=key.split(',').map(Number);retur
 function drawFound(){
   gFound.innerHTML='';const light=$('light').checked;
   [...found].sort((a,b)=>+b.split(',')[2]-+a.split(',')[2]).forEach(k=>{const n=+k.split(',')[2];
-    if(light)sqRect(k,gFound,{fill:'none',stroke:col(n),'stroke-width':2.5,'stroke-dasharray':'7 6','stroke-opacity':.75,rx:2});
+    // alternating black / vivid-colour dashes so the outline shows on any tile colour
+    if(light){sqRect(k,gFound,{fill:'none',stroke:'#111','stroke-width':3,'stroke-dasharray':'8 8',rx:2});
+      sqRect(k,gFound,{fill:'none',stroke:vivid(col(n)),'stroke-width':3,'stroke-dasharray':'8 8','stroke-dashoffset':8,rx:2})}
     else sqRect(k,gFound,{fill:col(n),'fill-opacity':.12,stroke:col(n),'stroke-width':4,rx:2})});
 }
 function drawPath(){
