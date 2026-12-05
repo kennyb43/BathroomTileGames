@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#e9edee,#121a1d);--panel:light-dark(#ffffff,#1b2529);--ink:light-dark(#16211f,#e7eeec);
  --muted:light-dark(#5d6b69,#97a6a3);--line:light-dark(#d5dcdc,#2c3a3e);--teal:light-dark(#0f6e72,#4fc1c3);
- --bad:#d1432d;--good:#1f9a63;--grout:light-dark(#a9a196,#4c4740);}
+ --bad:#d1432d;--good:#1f9a63;--grout:light-dark(#9c9892,#4c4740);}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -135,6 +135,8 @@ label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
   </div>
   <div class="card"><h2>Squares on this floor</h2><div id="score"></div>
    <label class="tog"><input type="checkbox" id="light"> Show found squares as light dashed outlines</label>
+   <label class="tog"><input type="checkbox" id="bold" checked> <span>Rustic tile colors <small style="color:var(--muted)">(terracotta 1×1, blue 1×2, cream 2×2)</small></span></label>
+   <label class="tog"><input type="checkbox" id="assist"> <span>Show lines that cut through tiles in red <small style="color:var(--muted)">(free play only)</small></span></label>
   </div>
   <div class="card" id="hsCard" hidden><h2 id="hsH">High scores</h2><ol class="best" id="hsList"></ol><p class="note" id="hsNote"></p></div>
   <div class="card"><h2 id="bestH">Your best scores</h2><ol class="best" id="bestList"></ol><p class="note" id="bestNote"></p></div>
@@ -288,7 +290,6 @@ function sndIcon(){
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function generate(cols,rows,s){
   const r=rng(s),grid=Array.from({length:rows},()=>Array(cols).fill(-1)),tiles=[];
-  const shades=['#fbfaf6','#f6f4ee','#f1eee6','#f8f7f3','#eef2f1','#f4efe6'];
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     if(grid[y][x]!==-1)continue;
     const fits=(w,h)=>{if(x+w>cols||y+h>rows)return false;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(grid[j][i]!==-1)return false;return true};
@@ -296,7 +297,7 @@ function generate(cols,rows,s){
     let t=opts.reduce((a,o)=>a+o[2],0)*r(),pick=opts[0];
     for(const o of opts){if((t-=o[2])<0){pick=o;break}}
     const id=tiles.length;
-    tiles.push({x,y,w:pick[0],h:pick[1],shade:shades[Math.floor(r()*shades.length)]});
+    tiles.push({x,y,w:pick[0],h:pick[1],k:Math.floor(r()*6)});
     for(let j=y;j<y+pick[1];j++)for(let i=x;i<x+pick[0];i++)grid[j][i]=id;
   }
   return {cols,rows,grid,tiles};
@@ -320,6 +321,25 @@ const total=()=>Object.values(G.bySize).reduce((a,l)=>a+l.length,0);
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 const vx=i=>P+i*U,vy=j=>P+j*U;
 let gFound,gMissed,gFlash,gDraw;
+// Classic: the subtle off-whites of the original floor. Rustic: colours sampled from the
+// WS Tiles "Perfection" Rustic mosaic — terracotta 1×1, dusty blue 1×2, cream/sand 2×2.
+const CLASSIC=['#fbfaf6','#f6f4ee','#f1eee6','#f8f7f3','#eef2f1','#f4efe6'];
+const BOLD={1:['#ac7a58','#a66d4a','#b5845f','#c19e7b','#b07657','#ba8e6a'],2:['#c4ced2','#bcc8ce','#c9d3d6','#b8c4cb','#c2cdd3','#cdd6d8'],4:['#d7d7c4','#d0c1a4','#dcd9c6','#d4c8ae','#dfe1d3','#d2c6aa']};
+const tileFill=t=>$('bold').checked?BOLD[t.w*t.h][t.k]:CLASSIC[t.k];
+const assist=()=>$('assist').checked&&mode==='free';
+// unit grout segments along an axis-aligned line a→b that run through the middle of a tile
+function cutSegs(a,b){
+  const out=[];
+  if(a.y===b.y){const y=a.y;if(y<=0||y>=G.rows)return out;for(let i=Math.min(a.x,b.x);i<Math.max(a.x,b.x);i++)if(G.grid[y-1][i]===G.grid[y][i])out.push([i,y,i+1,y])}
+  else if(a.x===b.x){const x=a.x;if(x<=0||x>=G.cols)return out;for(let j=Math.min(a.y,b.y);j<Math.max(a.y,b.y);j++)if(G.grid[j][x-1]===G.grid[j][x])out.push([x,j,x,j+1])}
+  return out;
+}
+function drawCuts(pairs){
+  if(!assist())return;
+  const segs=pairs.flatMap(([a,b])=>cutSegs(a,b));
+  for(const [w,c] of [[9,'#fff'],[5,'#ff1f1f']])
+    for(const [x1,y1,x2,y2] of segs)el('line',{x1:vx(x1),y1:vy(y1),x2:vx(x2),y2:vy(y2),stroke:c,'stroke-width':w,'stroke-linecap':'round'},gDraw);
+}
 function drawMissed(){
   gMissed.innerHTML='';
   const defs=svg.querySelector('defs');
@@ -340,7 +360,7 @@ function build(){
   el('defs',{},svg).innerHTML=`<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient>`;
   el('rect',{x:0,y:0,width:W,height:H,fill:'var(--grout)'},svg);
   const gT=el('g',{},svg),g=3;
-  for(const t of G.tiles){const a={x:vx(t.x)+g,y:vy(t.y)+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};el('rect',{...a,fill:t.shade},gT);el('rect',{...a,fill:'url(#gl)'},gT)}
+  for(const t of G.tiles){const a={x:vx(t.x)+g,y:vy(t.y)+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};el('rect',{...a,fill:tileFill(t),class:'tile','data-i':G.tiles.indexOf(t)},gT);el('rect',{...a,fill:'url(#gl)'},gT)}
   gFound=el('g',{'pointer-events':'none'},svg);gMissed=el('g',{'pointer-events':'none'},svg);gFlash=el('g',{'pointer-events':'none'},svg);gDraw=el('g',{'pointer-events':'none'},svg);
   drawFound();drawPath();
 }
@@ -360,6 +380,7 @@ function drawPath(){
       const x=vx(Math.min(a.x,b.x)),y=vy(Math.min(a.y,b.y)),w=s*U,c=drag.out?'#d1432d':'var(--teal)';
       el('rect',{x,y,width:w,height:w,fill:'none',stroke:'#16211f','stroke-width':7,opacity:.25,rx:2},gDraw);
       el('rect',{x,y,width:w,height:w,fill:c,'fill-opacity':.08,stroke:c,'stroke-width':4,rx:2,'stroke-dasharray':drag.out?'8 6':''},gDraw);
+      if(!drag.out){const c2={x:b.x,y:a.y},c4={x:a.x,y:b.y};drawCuts([[a,c2],[c2,b],[b,c4],[c4,a]])}
     }
     el('circle',{cx:vx(a.x),cy:vy(a.y),r:7,fill:'#fff',stroke:'var(--teal)','stroke-width':3},gDraw);
     el('circle',{cx:vx(b.x),cy:vy(b.y),r:6,fill:'none',stroke:'var(--teal)','stroke-width':2.5},gDraw);
@@ -375,6 +396,7 @@ function drawPath(){
     const p=all.map(q=>`${vx(q.x)},${vy(q.y)}`).join(' ');
     el('polyline',{points:p,fill:'none',stroke:'#16211f','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.25},gDraw);
     el('polyline',{points:p,fill:'none',stroke:'var(--teal)','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'},gDraw);
+    drawCuts(all.slice(1).map((q,i)=>[all[i],q]));
   }
   pts.forEach((q,i)=>el('circle',{cx:vx(q.x),cy:vy(q.y),r:i===0?7:5.5,fill:i===0?'#fff':'var(--teal)',stroke:'var(--teal)','stroke-width':3},gDraw));
   if(cur&&!locked&&pts.length<4){
@@ -635,6 +657,10 @@ $('ov').addEventListener('click',e=>{
 });
 $('score').addEventListener('click',e=>{const b=e.target.closest('.hint');if(b)hint(+b.dataset.n)});
 $('light').checked=LS.get('grout-light',false);
+$('bold').checked=LS.get('grout-bold',true);
+$('assist').checked=LS.get('grout-assist',false);
+$('bold').addEventListener('change',()=>{LS.set('grout-bold',$('bold').checked);svg.querySelectorAll('rect.tile').forEach(r=>r.setAttribute('fill',tileFill(G.tiles[+r.dataset.i])))});
+$('assist').addEventListener('change',()=>{LS.set('grout-assist',$('assist').checked);drawPath()});
 $('light').addEventListener('change',()=>{LS.set('grout-light',$('light').checked);drawFound()});
 $('new').addEventListener('click',()=>newFloor());
 $('size').addEventListener('change',()=>{renderBest();renderHS();loadHS($('size').value);newFloor()});
