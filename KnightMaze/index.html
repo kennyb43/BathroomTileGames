@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knight Maze</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzljOTg5MiIvPjxyZWN0IHg9IjIuNSIgeT0iMi41IiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjEuNiIgZmlsbD0iI2FkNzY1MCIvPjxyZWN0IHg9IjEyLjUiIHk9IjIuNSIgd2lkdGg9IjE3IiBoZWlnaHQ9IjcuNSIgcng9IjEuNiIgZmlsbD0iI2I5YzdjZiIvPjxyZWN0IHg9IjIuNSIgeT0iMTIuNSIgd2lkdGg9IjcuNSIgaGVpZ2h0PSIxNyIgcng9IjEuNiIgZmlsbD0iI2I5YzdjZiIvPjxyZWN0IHg9IjEyLjUiIHk9IjEyLjUiIHdpZHRoPSI3LjUiIGhlaWdodD0iNy41IiByeD0iMS42IiBmaWxsPSIjZGNkNmMyIi8+PHJlY3QgeD0iMjIiIHk9IjEyLjUiIHdpZHRoPSI3LjUiIGhlaWdodD0iNy41IiByeD0iMS42IiBmaWxsPSIjYmY5NTcyIi8+PHJlY3QgeD0iMTIuNSIgeT0iMjIiIHdpZHRoPSI3LjUiIGhlaWdodD0iNy41IiByeD0iMS42IiBmaWxsPSIjZGNkNmMyIi8+PHJlY3QgeD0iMjIiIHk9IjIyIiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjEuNiIgZmlsbD0iI2FkNzY1MCIvPjxwYXRoIGQ9Ik02LjIgNi4yVjI1LjhIMTYuMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGY2ZTcyIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iNi4yIiBjeT0iNi4yIiByPSIyLjYiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzBmNmU3MiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz48Y2lyY2xlIGN4PSIxNi4yIiBjeT0iMjUuOCIgcj0iMi42IiBmaWxsPSIjMGY2ZTcyIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful puzzle, same family as Grout Lines.
+   IDEA: hopping across a bathroom floor, only allowed to land on the small square tiles.
+   PICTURE: the floor is the board; a chess knight hops between 1×1 tiles.
+   COLOUR and TYPE: Rustic tile palette, warm grout, deep teal accent; Outfit + Inter.
+   LAYOUT: status bar over a large board, stats panel on the right; stacks on narrow screens. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e9edee,#121a1d);--panel:light-dark(#ffffff,#1b2529);--ink:light-dark(#16211f,#e7eeec);
+ --muted:light-dark(#5d6b69,#97a6a3);--line:light-dark(#d5dcdc,#2c3a3e);--teal:light-dark(#0f6e72,#4fc1c3);
+ --bad:#d1432d;--good:#1f9a63;--gold:#e9a21b;--grout:light-dark(#9c9892,#4c4740);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.5vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--teal)}
+.tag{color:var(--muted);margin:4px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,select{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.pri{background:var(--teal);color:#fff;border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1;display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stat b{font:700 24px/1 Outfit,sans-serif}.stat small{color:var(--muted);margin-left:4px}
+.stat .over b{color:var(--bad)}
+.icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0}
+.icon svg{width:20px;height:20px}
+.board{position:relative;background:var(--grout);border-radius:14px;padding:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.18),0 10px 30px -14px rgba(0,0,0,.4)}
+#svg{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ov{position:absolute;inset:0;display:grid;place-items:start end;padding:14px;pointer-events:none}
+.ov[hidden]{display:none}
+.ovc{pointer-events:auto;background:var(--panel);border-radius:16px;padding:16px 18px;max-width:290px;width:100%;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.ovc h2{font:700 24px/1.1 Outfit,sans-serif;margin:0 0 4px}
+.ovc p{margin:4px 0;color:var(--muted)}
+.stars{font-size:34px;letter-spacing:4px;color:var(--gold);line-height:1;margin:6px 0}
+.stars i{font-style:normal;color:var(--line)}
+.ovb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ovb .btn{min-height:38px;padding:0 12px}
+.ovc .x{float:right;border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:4px 0 8px 8px;min-height:32px}
+.res{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.res[hidden]{display:none}
+.res h2{font:700 22px/1.1 Outfit,sans-serif;margin:0}
+.res .info{flex:1 1 200px}.res .info p{margin:2px 0;color:var(--muted)}
+.res .stars{margin:0}
+.res .ovb{margin:0}
+.msg{min-height:44px;margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--line)}
+.msg.good{border-left-color:var(--good)}.msg.bad{border-left-color:var(--bad)}.msg.info{border-left-color:var(--teal)}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.card h2{font:600 17px/1.2 Outfit,sans-serif;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 b{display:block;font:700 26px/1 Outfit,sans-serif}.grid2 small{color:var(--muted)}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}
+.opts select{min-height:40px;padding:0 10px;width:100%}
+ul.how{margin:0;padding-left:18px;color:var(--muted)}ul.how li{margin:3px 0}
+kbd{font:12px Inter;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.btn,select,.icon{min-height:46px}.icon{width:46px;height:46px}.ovc .x{min-height:44px;padding:12px 0 12px 14px}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.stars span{display:inline-block;animation:pop .45s ease-out both}
+</style>
+<div class="wrap">
+ <header>
+  <div><h1>Knight <span>Maze</span></h1><p class="tag">Hop from the start tile to the star using knight moves — and only land on the small square tiles.</p></div>
+  <div class="ctl">
+   <select id="size" aria-label="Floor size"><option value="small">Small floor</option><option value="medium" selected>Medium floor</option><option value="large">Large floor</option></select>
+   <button class="btn pri" id="new">New maze</button>
+  </div>
+ </header>
+ <main>
+  <div class="top">
+   <div class="stat" id="stat"></div>
+   <button class="btn" id="undoB">Undo</button>
+   <button class="btn" id="giveB">Show route</button>
+   <button class="icon" id="snd" aria-label="Mute sounds" title="Sound"></button>
+  </div>
+  <div class="res" id="res" hidden></div>
+  <div class="board"><svg id="svg" aria-label="Tile floor maze"></svg>
+  </div>
+  <div class="msg info" id="msg">Tap a small square tile a knight's move away to hop there.</div>
+ </main>
+ <aside>
+  <div class="card"><h2 id="statsH">Your record</h2>
+   <div class="grid2">
+    <div><b id="sSolved">0</b><small>mazes solved</small></div>
+    <div><b id="sPar">0</b><small>solved at par</small></div>
+    <div><b id="sStreak">0</b><small>par streak</small></div>
+    <div><b id="sStars">–</b><small>avg stars</small></div>
+   </div>
+  </div>
+  <div class="card"><h2>Options</h2>
+   <div class="opts">
+    <label for="tileSel">Tile colors</label><select id="tileSel"></select>
+   </div>
+  </div>
+  <div class="card"><h2>How to play</h2>
+   <ul class="how">
+    <li>The knight moves in an L: two tiles one way, then one tile to the side. It jumps over anything in between.</li>
+    <li>It can only land on the small 1×1 tiles. The longer and bigger tiles are gaps.</li>
+    <li>Reach the star in as few hops as you can. Par is the shortest possible route.</li>
+    <li>Stars: ★★★ at par, ★★ within two extra hops, ★ for getting there.</li>
+    <li>Undo takes a hop back, but the hop still counts. <kbd>Backspace</kbd> or <kbd>Z</kbd> works too.</li>
+   </ul>
+  </div>
+ </aside>
+</div>
+<script>
+{
+const U=44,P=10,NS='http://www.w3.org/2000/svg';
+const SIZES={small:{c:12,r:8,lo:6,hi:9,name:'Small'},medium:{c:16,r:10,lo:9,hi:13,name:'Medium'},large:{c:22,r:14,lo:12,hi:18,name:'Large'}};
+// more 1×1 tiles than Grout Lines, so the knight has somewhere to land (~30–35% of the floor)
+const WEIGHTS=[[1,1,6],[2,1,2],[1,2,2],[2,2,2.5]];
+const KM=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const $=id=>document.getElementById(id);
+const svg=$('svg');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- tile colours (same schemes as Grout Lines) ---------- */
+const PLAIN=['#fbfaf6','#f6f4ee','#f1eee6','#f8f7f3','#eef2f1','#f4efe6'];
+const PALETTES={
+  rustic:{name:'Rustic',1:['#ac7a58','#a66d4a','#b5845f','#c19e7b','#b07657','#ba8e6a'],2:['#c4ced2','#bcc8ce','#c9d3d6','#b8c4cb','#c2cdd3','#cdd6d8'],4:['#d7d7c4','#d0c1a4','#dcd9c6','#d4c8ae','#dfe1d3','#d2c6aa']},
+  pastels:{name:'Pastels',1:['#e3a2aa','#dd99a2','#e8acb3','#e09fa8','#e6a7ae','#da97a0'],2:['#a6d5c0','#9ecfb9','#afdac6','#a2d2bc','#aad7c3','#9bccb6'],4:['#f6f0e3','#f2ebdc','#f8f3e8','#f0e8d8','#f5eee0','#f3ecde']},
+  plain:{name:'No color',1:PLAIN,2:PLAIN,4:PLAIN}
+};
+const tileFill=t=>(PALETTES[$('tileSel').value]||PALETTES.rustic)[t.w*t.h][t.k];
+
+/* ---------- sound ---------- */
+let AC=null,muted=LS.get('knight-muted',false);
+function ac(){if(muted)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const now=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,now);if(f2)o.frequency.exponentialRampToValueAtTime(f2,now+dur);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol||.15,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+dur);o.connect(g);g.connect(a.destination);o.start(now);o.stop(now+dur+.05)}
+const SFX={
+  hop:n=>{tone(520+Math.min(n,20)*18,0,.09,'triangle',.18,900+Math.min(n,20)*25);tone(1500,.1,.05,'triangle',.12)},
+  bad:()=>{tone(170,0,.26,'sawtooth',.08,105);tone(176,0,.26,'square',.05,108)},
+  undo:()=>tone(760,0,.13,'triangle',.16,380),
+  win:s=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.08,.45,'triangle',.15));for(let i=0;i<s;i++)tone(1568+i*200,.5+i*.18,.35,'sine',.12)},
+  reveal:()=>{tone(440,0,.2,'sine',.12,330);tone(330,.18,.35,'sine',.12,262)},
+  start:()=>{tone(660,0,.1,'sine',.13);tone(990,.11,.18,'sine',.13)}
+};
+const play=(k,a)=>{try{SFX[k](a)}catch(e){}};
+function sndIcon(){$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`;$('snd').setAttribute('aria-label',muted?'Turn sound on':'Mute sounds')}
+
+/* ---------- floor + maze ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genFloor(cols,rows,r){
+  const grid=Array.from({length:rows},()=>Array(cols).fill(-1)),tiles=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    if(grid[y][x]!==-1)continue;
+    const fits=(w,h)=>{if(x+w>cols||y+h>rows)return false;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(grid[j][i]!==-1)return false;return true};
+    const opts=WEIGHTS.filter(o=>fits(o[0],o[1]));
+    let t=opts.reduce((a,o)=>a+o[2],0)*r(),pick=opts[0];
+    for(const o of opts){if((t-=o[2])<0){pick=o;break}}
+    const id=tiles.length;tiles.push({x,y,w:pick[0],h:pick[1],k:Math.floor(r()*6)});
+    for(let j=y;j<y+pick[1];j++)for(let i=x;i<x+pick[0];i++)grid[j][i]=id;
+  }
+  return {cols,rows,grid,tiles};
+}
+const small=(F,x,y)=>x>=0&&y>=0&&x<F.cols&&y<F.rows&&(t=>t.w===1&&t.h===1)(F.tiles[F.grid[y][x]]);
+function bfs(F,sx,sy){
+  const key=(x,y)=>y*F.cols+x,d=new Map([[key(sx,sy),0]]),cnt=new Map([[key(sx,sy),1]]),par=new Map(),q=[[sx,sy]];
+  for(let h=0;h<q.length;h++){const [x,y]=q[h],k=key(x,y);
+    for(const [dx,dy] of KM){const nx=x+dx,ny=y+dy;if(!small(F,nx,ny))continue;const nk=key(nx,ny);
+      if(!d.has(nk)){d.set(nk,d.get(k)+1);cnt.set(nk,cnt.get(k));par.set(nk,k);q.push([nx,ny])}
+      else if(d.get(nk)===d.get(k)+1)cnt.set(nk,Math.min(1e6,cnt.get(nk)+cnt.get(k)))}}
+  return {d,cnt,par};
+}
+// Pick a floor and a start/end pair inside one connected group of 1×1 tiles: the route length
+// falls in the size's range, and among those we prefer pairs with the fewest shortest routes.
+function makeMaze(sz,seed){
+  const S=SIZES[sz],r=rng(seed);let fallback=null;
+  for(let attempt=0;attempt<60;attempt++){
+    const F=genFloor(S.c,S.r,r),cells=[];
+    for(let y=0;y<F.rows;y++)for(let x=0;x<F.cols;x++)if(small(F,x,y))cells.push([x,y]);
+    let best=null;
+    for(const [sx,sy] of cells){
+      const {d,cnt}=bfs(F,sx,sy);
+      for(const [k,dist] of d){
+        const routes=cnt.get(k),ex=k%F.cols,ey=Math.floor(k/F.cols);
+        const cand={F,s:[sx,sy],e:[ex,ey],par:dist,routes};
+        if(!fallback||dist>fallback.par)fallback=cand;
+        if(dist<S.lo||dist>S.hi)continue;
+        const score=-Math.min(routes,50)*3+dist+r()*2;
+        if(!best||score>best.score)best={...cand,score};
+      }
+    }
+    if(best)return best;
+  }
+  return fallback;
+}
+function solution(M){
+  const {par}=bfs(M.F,M.s[0],M.s[1]),c=M.F.cols,out=[];let k=M.e[1]*c+M.e[0];
+  while(k!==undefined){out.push([k%c,Math.floor(k/c)]);k=par.get(k)}
+  return out.reverse();
+}
+
+/* ---------- drawing ---------- */
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const cx=i=>P+i*U+U/2,cy=j=>P+j*U+U/2;
+let M,pos,hist,moves,done,revealed,gTrail,gMarks,gReveal,gKnight,gHover,animating=false;
+function starPts(x,y,R,r){let s='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;s+=`${x+rr*Math.cos(a)},${y+rr*Math.sin(a)} `}return s}
+function build(){
+  const F=M.F;svg.innerHTML='';
+  const W=F.cols*U+2*P,H=F.rows*U+2*P;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('defs',{},svg).innerHTML=`<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient>`;
+  el('rect',{x:0,y:0,width:W,height:H,fill:'var(--grout)'},svg);
+  const gT=el('g',{},svg),g=3;
+  F.tiles.forEach((t,i)=>{const a={x:P+t.x*U+g,y:P+t.y*U+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};el('rect',{...a,fill:tileFill(t),class:'tile','data-i':i},gT);el('rect',{...a,fill:'url(#gl)'},gT)});
+  gHover=el('g',{'pointer-events':'none'},svg);
+  gMarks=el('g',{'pointer-events':'none'},svg);
+  // start: white ring; end: gold star
+  el('circle',{cx:cx(M.s[0]),cy:cy(M.s[1]),r:U*.36,fill:'none',stroke:'#fff','stroke-width':4,'stroke-dasharray':'6 5'},gMarks);
+  el('circle',{cx:cx(M.e[0]),cy:cy(M.e[1]),r:U*.4,fill:'#16211f','fill-opacity':.2},gMarks);
+  el('polygon',{points:starPts(cx(M.e[0]),cy(M.e[1]),U*.36,U*.15),fill:'#ffc531',stroke:'#7a4b00','stroke-width':2,'stroke-linejoin':'round'},gMarks);
+  gReveal=el('g',{'pointer-events':'none'},svg);
+  gTrail=el('g',{'pointer-events':'none'},svg);
+  gKnight=el('g',{'pointer-events':'none'},svg);
+  el('circle',{cx:0,cy:U*.3,r:U*.3,fill:'#000',opacity:.18,transform:'scale(1 .35)'},gKnight);
+  const t=el('text',{x:0,y:U*.2,'text-anchor':'middle','font-size':U*.82,'font-family':'"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans","Apple Symbols",serif',fill:'#16211f',stroke:'#fbf6ee','stroke-width':3,'paint-order':'stroke','stroke-linejoin':'round'},gKnight);
+  t.textContent='♞︎';
+  placeKnight(cx(pos[0]),cy(pos[1]),0);
+  drawTrail();
+}
+function placeKnight(x,y,lift){gKnight.setAttribute('transform',`translate(${x} ${y-lift})`)}
+function drawTrail(){
+  gTrail.innerHTML='';
+  if(hist.length>1){
+    el('polyline',{points:hist.map(([x,y])=>`${cx(x)},${cy(y)}`).join(' '),fill:'none',stroke:'#16211f','stroke-width':6,'stroke-linejoin':'round','stroke-linecap':'round',opacity:.2},gTrail);
+    el('polyline',{points:hist.map(([x,y])=>`${cx(x)},${cy(y)}`).join(' '),fill:'none',stroke:'var(--teal)','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':'2 7'},gTrail);
+  }
+  hist.forEach(([x,y],i)=>{if(i===0||i===hist.length-1)return;
+    el('circle',{cx:cx(x),cy:cy(y),r:9,fill:'var(--teal)',stroke:'#fff','stroke-width':2},gTrail);
+    el('text',{x:cx(x),y:cy(y)+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#fff','font-family':'Inter,sans-serif'},gTrail).textContent=i;
+  });
+}
+function drawReveal(){
+  gReveal.innerHTML='';if(!revealed)return;
+  const route=solution(M);
+  el('polyline',{points:route.map(([x,y])=>`${cx(x)},${cy(y)}`).join(' '),fill:'none',stroke:'#ffc531','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round',opacity:.95},gReveal);
+  route.forEach(([x,y],i)=>{if(i===0||i===route.length-1)return;
+    el('circle',{cx:cx(x)+U*.28,cy:cy(y)-U*.28,r:10,fill:'#ffc531',stroke:'#7a4b00','stroke-width':1.5},gReveal);
+    el('text',{x:cx(x)+U*.28,y:cy(y)-U*.28+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#4a2e00','font-family':'Inter,sans-serif'},gReveal).textContent=i;});
+}
+
+/* ---------- play ---------- */
+function msg(t,kind){const m=$('msg');m.textContent=t;m.className='msg '+(kind||'info')}
+function stat(){
+  $('stat').innerHTML=`<span class="${moves>M.par?'over':''}"><b>${moves}</b><small>hops</small></span><span><b>${M.par}</b><small>par</small></span>`;
+  $('undoB').disabled=done||hist.length<2;
+  $('giveB').disabled=revealed;
+  $('giveB').textContent=done?'Show best route':'Show route';
+}
+const starsFor=m=>m<=M.par?3:m<=M.par+2?2:1;
+function hopTo(x,y){
+  const from=pos;pos=[x,y];hist.push(pos);moves++;
+  play('hop',hist.length);stat();
+  const x0=cx(from[0]),y0=cy(from[1]),x1=cx(x),y1=cy(y),t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?0:260;
+  animating=true;
+  const step=now=>{const t=dur?Math.min(1,(now-t0)/dur):1,e=t<.5?2*t*t:1-(-2*t+2)**2/2;
+    placeKnight(x0+(x1-x0)*e,y0+(y1-y0)*e,Math.sin(Math.PI*t)*U*.55);
+    if(t<1)requestAnimationFrame(step);else{animating=false;drawTrail();arrived()}};
+  requestAnimationFrame(step);
+}
+function arrived(){
+  if(pos[0]!==M.e[0]||pos[1]!==M.e[1]){
+    const left=bfs(M.F,pos[0],pos[1]).d.get(M.e[1]*M.F.cols+M.e[0]);
+    msg(left===undefined?`Hop ${moves}. Hmm — there's no way to the star from here. Undo to back out.`:`Hop ${moves}.`,left===undefined?'bad':'info');
+    return;
+  }
+  done=true;const s=revealed?0:starsFor(moves);
+  if(!revealed)record(s);
+  play('win',s);stat();showEnd(s);
+  msg(revealed?`You reached the star in ${moves} hops (after peeking at the route).`:moves===M.par?`Perfect — ${moves} hops, right at par!`:`Made it in ${moves} hops. Par was ${M.par}.`,'good');
+}
+function showEnd(s){
+  if(gHover)gHover.innerHTML='';
+  const res=$('res');
+  res.innerHTML=`${revealed?'':`<div class="stars" aria-label="${s} of 3 stars">${[0,1,2].map(i=>i<s?`<span style="animation-delay:${.15+i*.18}s">★</span>`:'<i>★</i>').join('')}</div>`}<div class="info"><h2>${revealed?'Route shown':'You made it!'}</h2><p>${moves} hop${moves===1?'':'s'} · par ${M.par}</p></div><div class="ovb"><button class="btn pri" id="next">Next maze</button>${revealed?'':'<button class="btn" id="seeBest">Best route</button>'}</div>`;
+  res.hidden=false;
+  res.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  $('next').focus({preventScroll:true});
+}
+function record(s){
+  const sz=$('size').value,R=LS.get('knight-stats',{});const r=R[sz]||{solved:0,par:0,stars:0,streak:0,best:0};
+  r.solved++;r.stars+=s;if(s===3){r.par++;r.streak++;r.best=Math.max(r.best,r.streak)}else r.streak=0;
+  R[sz]=r;LS.set('knight-stats',R);renderStats();
+}
+function renderStats(){
+  const sz=$('size').value,r=(LS.get('knight-stats',{})[sz])||{solved:0,par:0,stars:0,streak:0,best:0};
+  $('statsH').textContent=`Your record · ${SIZES[sz].name}`;
+  $('sSolved').textContent=r.solved;$('sPar').textContent=r.par;
+  $('sStreak').textContent=r.streak+(r.best>r.streak?` (best ${r.best})`:'');
+  $('sStars').textContent=r.solved?(r.stars/r.solved).toFixed(1):'–';
+}
+function reveal(){
+  if(revealed)return;
+  if(!done){
+    const b=$('giveB');
+    if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Give up? Tap again';setTimeout(()=>{b.dataset.arm='';stat()},3000);return}
+    b.dataset.arm='';
+    const R=LS.get('knight-stats',{}),sz=$('size').value;if(R[sz]){R[sz].streak=0;LS.set('knight-stats',R);renderStats()}
+  }
+  revealed=true;drawReveal();play('reveal');stat();
+  msg(`The gold line is a shortest route: ${M.par} hops.${done?'':' You can keep going to finish it.'}`,'info');
+}
+function undo(){
+  if(done||animating||hist.length<2)return;
+  hist.pop();pos=hist[hist.length-1];placeKnight(cx(pos[0]),cy(pos[1]),0);drawTrail();play('undo');stat();
+  msg(`Took a hop back — it still counts. ${moves} hop${moves===1?'':'s'} so far.`,'info');
+}
+function newMaze(){
+  const sz=$('size').value;
+  M=makeMaze(sz,Math.floor(Math.random()*1e9));
+  pos=M.s.slice();hist=[pos];moves=0;done=false;revealed=false;
+  $('res').hidden=true;build();stat();renderStats();
+  msg(`New maze. Par is ${M.par} hops — tap a small tile a knight's move away to start.`,'info');
+}
+
+/* ---------- input ---------- */
+function cellAt(e){
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const x=Math.floor((p.x-P)/U),y=Math.floor((p.y-P)/U);
+  return x>=0&&y>=0&&x<M.F.cols&&y<M.F.rows?[x,y]:null;
+}
+svg.addEventListener('click',e=>{
+  if(done||animating)return;
+  const c=cellAt(e);if(!c)return;
+  const [x,y]=c,dx=Math.abs(x-pos[0]),dy=Math.abs(y-pos[1]);
+  if(!dx&&!dy)return;
+  if(!((dx===1&&dy===2)||(dx===2&&dy===1))){play('bad');msg("That's not a knight move — two tiles one way, then one to the side.",'bad');return}
+  if(!small(M.F,x,y)){play('bad');msg('Knights can only land on the small square tiles.','bad');return}
+  hopTo(x,y);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!M||e.pointerType!=='mouse')return;gHover.innerHTML='';
+  if(done||animating)return;const c=cellAt(e);if(!c)return;
+  el('rect',{x:P+c[0]*U+2,y:P+c[1]*U+2,width:U-4,height:U-4,rx:5,fill:'none',stroke:'#fff','stroke-width':2.5,opacity:.8},gHover);
+});
+svg.addEventListener('pointerleave',()=>{if(gHover)gHover.innerHTML=''});
+$('res').addEventListener('click',e=>{
+  const id=e.target.id;
+  if(id==='next')newMaze();
+  else if(id==='seeBest'){revealed=true;drawReveal();play('reveal');stat();e.target.remove();msg(`The gold line is a shortest route: ${M.par} hops.`,'info')}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('select'))return;
+  if(e.key==='Backspace'||e.key==='z'||e.key==='Z'){e.preventDefault();undo()}
+});
+$('undoB').addEventListener('click',undo);
+$('giveB').addEventListener('click',()=>{if(done&&!revealed){revealed=true;drawReveal();play('reveal');stat();const b=$('seeBest');if(b)b.remove();msg(`The gold line is a shortest route: ${M.par} hops.`,'info')}else reveal()});
+$('new').addEventListener('click',()=>{play('start');newMaze()});
+$('size').addEventListener('change',()=>{LS.set('knight-size',$('size').value);newMaze()});
+$('snd').addEventListener('click',()=>{muted=!muted;LS.set('knight-muted',muted);sndIcon();if(!muted)play('hop',1)});
+$('tileSel').innerHTML=Object.entries(PALETTES).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('tileSel').value=LS.get('knight-tiles','rustic');if(!$('tileSel').value)$('tileSel').value='rustic';
+$('tileSel').addEventListener('change',()=>{LS.set('knight-tiles',$('tileSel').value);svg.querySelectorAll('rect.tile').forEach(r=>r.setAttribute('fill',tileFill(M.F.tiles[+r.dataset.i])))});
+$('size').value=LS.get('knight-size','medium');if(!$('size').value)$('size').value='medium';
+sndIcon();newMaze();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slippery Floor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzljOTg5MiIvPjxyZWN0IHg9IjIuNSIgeT0iMi41IiB3aWR0aD0iMjciIGhlaWdodD0iMjciIHJ4PSIyLjUiIGZpbGw9IiNiMDc2NTciLz48Y2lyY2xlIGN4PSIyMi41IiBjeT0iMjIuNSIgcj0iNiIgZmlsbD0iIzhkOTE5NiIgc3Ryb2tlPSIjZTdlOWVhIiBzdHJva2Utd2lkdGg9IjEuNSIvPjxjaXJjbGUgY3g9IjIyLjUiIGN5PSIyMi41IiByPSI0LjQiIGZpbGw9IiMzZTQzNDciLz48cGF0aCBkPSJNMTkuNiAyMWg1LjhNMTkuNiAyNGg1LjgiIHN0cm9rZT0iI2E5YWRiMSIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxyZWN0IHg9IjQiIHk9IjYuNSIgd2lkdGg9IjE0IiBoZWlnaHQ9IjkiIHJ4PSIzLjYiIGZpbGw9IiNmYmUzZWEiIHN0cm9rZT0iI2M5OGE5YiIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48cmVjdCB4PSI2LjUiIHk9IjguMiIgd2lkdGg9IjYiIGhlaWdodD0iMS44IiByeD0iLjkiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNMTEgMTguNXYzLjUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWRhc2hhcnJheT0iMSAyLjQiLz48L3N2Zz4=">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful puzzle, same family as the other Bathroom Floor games.
+   IDEA: a wet bathroom floor — a bar of soap slides until something stops it.
+   PICTURE: the tile floor; small tiles are slick floor, bigger tiles stop the soap; a drain is the goal.
+   COLOUR and TYPE: Rustic tile palette, warm grout, deep teal accent; Outfit + Inter.
+   LAYOUT: status bar over a large board, stats panel on the right; stacks on narrow screens. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e9edee,#121a1d);--panel:light-dark(#ffffff,#1b2529);--ink:light-dark(#16211f,#e7eeec);
+ --muted:light-dark(#5d6b69,#97a6a3);--line:light-dark(#d5dcdc,#2c3a3e);--teal:light-dark(#0f6e72,#4fc1c3);
+ --bad:#d1432d;--good:#1f9a63;--gold:#e9a21b;--grout:light-dark(#9c9892,#4c4740);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.5vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--teal)}
+.tag{color:var(--muted);margin:4px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,select{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.pri{background:var(--teal);color:#fff;border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1;display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stat b{font:700 24px/1 Outfit,sans-serif}.stat small{color:var(--muted);margin-left:4px}
+.stat .over b{color:var(--bad)}
+.icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0}
+.icon svg{width:20px;height:20px}
+.board{position:relative;background:var(--grout);border-radius:14px;padding:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.18),0 10px 30px -14px rgba(0,0,0,.4)}
+#svg{display:block;width:100%;height:auto;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.res{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.res[hidden]{display:none}
+.res h2{font:700 22px/1.1 Outfit,sans-serif;margin:0}
+.res .info{flex:1 1 200px}.res .info p{margin:2px 0;color:var(--muted)}
+.res .ovb{display:flex;gap:8px;flex-wrap:wrap}
+.stars{font-size:34px;letter-spacing:4px;color:var(--gold);line-height:1}
+.stars i{font-style:normal;color:var(--line)}
+.stars span{display:inline-block;animation:pop .45s ease-out both}
+.msg{min-height:44px;margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--line)}
+.msg.good{border-left-color:var(--good)}.msg.bad{border-left-color:var(--bad)}.msg.info{border-left-color:var(--teal)}
+.pad{display:none;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center;margin-top:12px}
+.pad button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:22px;cursor:pointer}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+@media (pointer:coarse){.pad{display:grid}}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.card h2{font:600 17px/1.2 Outfit,sans-serif;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 b{display:block;font:700 26px/1 Outfit,sans-serif}.grid2 small{color:var(--muted)}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}
+.opts select{min-height:40px;padding:0 10px;width:100%}
+ul.how{margin:0;padding-left:18px;color:var(--muted)}ul.how li{margin:3px 0}
+kbd{font:12px Inter;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.btn,select,.icon{min-height:46px}.icon{width:46px;height:46px}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+</style>
+<div class="wrap">
+ <header>
+  <div><h1>Slippery <span>Floor</span></h1><p class="tag">The floor is wet. Slide the soap onto the drain — it won't stop until it hits a bigger tile or the wall.</p></div>
+  <div class="ctl">
+   <select id="size" aria-label="Floor size"><option value="small">Small floor</option><option value="medium" selected>Medium floor</option><option value="large">Large floor</option></select>
+   <button class="btn pri" id="new">New floor</button>
+  </div>
+ </header>
+ <main>
+  <div class="top">
+   <div class="stat" id="stat"></div>
+   <button class="btn" id="undoB">Undo</button>
+   <button class="btn" id="giveB">Show route</button>
+   <button class="icon" id="snd" aria-label="Mute sounds" title="Sound"></button>
+  </div>
+  <div class="res" id="res" hidden></div>
+  <div class="board"><svg id="svg" aria-label="Wet tile floor"></svg></div>
+  <div class="pad" aria-label="Slide buttons"><button class="u" data-d="U" aria-label="Slide up">↑</button><button class="l" data-d="L" aria-label="Slide left">←</button><button class="d" data-d="D" aria-label="Slide down">↓</button><button class="r" data-d="R" aria-label="Slide right">→</button></div>
+  <div class="msg info" id="msg">Use the arrow keys, swipe, or tap beside the soap to slide it.</div>
+ </main>
+ <aside>
+  <div class="card"><h2 id="statsH">Your record</h2>
+   <div class="grid2">
+    <div><b id="sSolved">0</b><small>floors cleared</small></div>
+    <div><b id="sPar">0</b><small>cleared at par</small></div>
+    <div><b id="sStreak">0</b><small>par streak</small></div>
+    <div><b id="sStars">–</b><small>avg stars</small></div>
+   </div>
+  </div>
+  <div class="card"><h2>Options</h2>
+   <div class="opts"><label for="tileSel">Tile colors</label><select id="tileSel"></select></div>
+  </div>
+  <div class="card"><h2>How to play</h2>
+   <ul class="how">
+    <li>The small 1×1 tiles are slick. The longer and bigger tiles are dry — they stop the soap, and so does the wall.</li>
+    <li>Each slide goes as far as it can. You can't stop part way.</li>
+    <li>Land exactly on the drain. Sliding over it doesn't count.</li>
+    <li>Slide with <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> (or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>), swipe on the floor, or tap to the side of the soap.</li>
+    <li>Stars: ★★★ at par, ★★ within two extra slides, ★ for getting there. Undo takes a slide back, but it still counts.</li>
+   </ul>
+  </div>
+ </aside>
+</div>
+<script>
+{
+const U=44,P=10,NS='http://www.w3.org/2000/svg';
+const SIZES={small:{c:10,r:8,lo:5,hi:8,name:'Small'},medium:{c:14,r:10,lo:8,hi:12,name:'Medium'},large:{c:18,r:12,lo:11,hi:16,name:'Large'}};
+// mostly small (slick) tiles, with enough bigger tiles to stop the soap
+const WEIGHTS=[[1,1,9],[2,1,1.3],[1,2,1.3],[2,2,1.6]];
+const DIRS={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+const DNAME={U:'up',D:'down',L:'left',R:'right'};
+const $=id=>document.getElementById(id);
+const svg=$('svg');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- tile colours ---------- */
+const PLAIN=['#fbfaf6','#f6f4ee','#f1eee6','#f8f7f3','#eef2f1','#f4efe6'];
+const PALETTES={
+  rustic:{name:'Rustic',1:['#ac7a58','#a66d4a','#b5845f','#c19e7b','#b07657','#ba8e6a'],2:['#c4ced2','#bcc8ce','#c9d3d6','#b8c4cb','#c2cdd3','#cdd6d8'],4:['#d7d7c4','#d0c1a4','#dcd9c6','#d4c8ae','#dfe1d3','#d2c6aa']},
+  pastels:{name:'Pastels',1:['#e3a2aa','#dd99a2','#e8acb3','#e09fa8','#e6a7ae','#da97a0'],2:['#a6d5c0','#9ecfb9','#afdac6','#a2d2bc','#aad7c3','#9bccb6'],4:['#f6f0e3','#f2ebdc','#f8f3e8','#f0e8d8','#f5eee0','#f3ecde']},
+  plain:{name:'No color',1:PLAIN,2:PLAIN,4:PLAIN}
+};
+const tileFill=t=>(PALETTES[$('tileSel').value]||PALETTES.rustic)[t.w*t.h][t.k];
+
+/* ---------- sound ---------- */
+let AC=null,muted=LS.get('slippery-muted',false);
+function ac(){if(muted)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const now=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,now);if(f2)o.frequency.exponentialRampToValueAtTime(f2,now+dur);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol||.15,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+dur);o.connect(g);g.connect(a.destination);o.start(now);o.stop(now+dur+.05)}
+const SFX={
+  slide:n=>{tone(700,0,.06+n*.05,'sine',.1,300+n*40)},
+  thud:()=>{tone(140,0,.12,'triangle',.22,80)},
+  bump:()=>{tone(120,0,.08,'square',.06,90)},
+  over:()=>{tone(900,0,.12,'sine',.1,1400);tone(1400,.1,.1,'sine',.08,900)},
+  undo:()=>tone(760,0,.13,'triangle',.16,380),
+  win:s=>{for(let i=0;i<6;i++)tone(400+i*120,i*.05,.18,'sine',.08,200+i*60);[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.35+i*.08,.45,'triangle',.14));for(let i=0;i<s;i++)tone(1568+i*200,.85+i*.18,.35,'sine',.12)},
+  reveal:()=>{tone(440,0,.2,'sine',.12,330);tone(330,.18,.35,'sine',.12,262)},
+  start:()=>{tone(660,0,.1,'sine',.13);tone(990,.11,.18,'sine',.13)}
+};
+const play=(k,a)=>{try{SFX[k](a)}catch(e){}};
+function sndIcon(){$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`;$('snd').setAttribute('aria-label',muted?'Turn sound on':'Mute sounds')}
+
+/* ---------- floor + puzzle ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genFloor(cols,rows,r){
+  const grid=Array.from({length:rows},()=>Array(cols).fill(-1)),tiles=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    if(grid[y][x]!==-1)continue;
+    const fits=(w,h)=>{if(x+w>cols||y+h>rows)return false;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(grid[j][i]!==-1)return false;return true};
+    const opts=WEIGHTS.filter(o=>fits(o[0],o[1]));
+    let t=opts.reduce((a,o)=>a+o[2],0)*r(),pick=opts[0];
+    for(const o of opts){if((t-=o[2])<0){pick=o;break}}
+    const id=tiles.length;tiles.push({x,y,w:pick[0],h:pick[1],k:Math.floor(r()*6)});
+    for(let j=y;j<y+pick[1];j++)for(let i=x;i<x+pick[0];i++)grid[j][i]=id;
+  }
+  return {cols,rows,grid,tiles};
+}
+const slick=(F,x,y)=>x>=0&&y>=0&&x<F.cols&&y<F.rows&&(t=>t.w===1&&t.h===1)(F.tiles[F.grid[y][x]]);
+// where the soap stops sliding from (x,y) in direction d, plus every square it crosses
+function slide(F,x,y,d){const [dx,dy]=DIRS[d],path=[];while(slick(F,x+dx,y+dy)){x+=dx;y+=dy;path.push([x,y])}return {x,y,path}}
+function bfs(F,sx,sy){
+  const key=(x,y)=>y*F.cols+x,d=new Map([[key(sx,sy),0]]),cnt=new Map([[key(sx,sy),1]]),par=new Map(),q=[[sx,sy]];
+  for(let h=0;h<q.length;h++){const [x,y]=q[h],k=key(x,y);
+    for(const dir of 'UDLR'){const s=slide(F,x,y,dir);if(!s.path.length)continue;const nk=key(s.x,s.y);
+      if(!d.has(nk)){d.set(nk,d.get(k)+1);cnt.set(nk,cnt.get(k));par.set(nk,[k,dir]);q.push([s.x,s.y])}
+      else if(d.get(nk)===d.get(k)+1)cnt.set(nk,Math.min(1e6,cnt.get(nk)+cnt.get(k)))}}
+  return {d,cnt,par};
+}
+// pick a floor and start/drain pair whose shortest route falls in the size's range, preferring few shortest routes
+function makePuzzle(sz,seed){
+  const S=SIZES[sz],r=rng(seed);let fallback=null;
+  for(let attempt=0;attempt<80;attempt++){
+    const F=genFloor(S.c,S.r,r),cells=[];
+    for(let y=0;y<F.rows;y++)for(let x=0;x<F.cols;x++)if(slick(F,x,y))cells.push([x,y]);
+    let best=null;
+    for(const [sx,sy] of cells){
+      const {d,cnt}=bfs(F,sx,sy);
+      for(const [k,dist] of d){
+        if(!dist)continue;
+        const routes=cnt.get(k),ex=k%F.cols,ey=Math.floor(k/F.cols);
+        const cand={F,s:[sx,sy],e:[ex,ey],par:dist,routes};
+        if(!fallback||dist>fallback.par)fallback=cand;
+        if(dist<S.lo||dist>S.hi)continue;
+        const score=-Math.min(routes,30)*3+dist+r()*2;
+        if(!best||score>best.score)best={...cand,score};
+      }
+    }
+    if(best)return best;
+  }
+  return fallback;
+}
+function solution(Z){
+  const {par}=bfs(Z.F,Z.s[0],Z.s[1]),c=Z.F.cols,stops=[];let k=Z.e[1]*c+Z.e[0];
+  while(k!==undefined){stops.push([k%c,Math.floor(k/c)]);const p=par.get(k);k=p?p[0]:undefined}
+  return stops.reverse();
+}
+
+/* ---------- drawing ---------- */
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const cx=i=>P+i*U+U/2,cy=j=>P+j*U+U/2;
+let Z,pos,hist,moves,done,revealed,gTrail,gReveal,gSoap,gFx,animating=false;
+function build(){
+  const F=Z.F;svg.innerHTML='';
+  const W=F.cols*U+2*P,H=F.rows*U+2*P;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('defs',{},svg).innerHTML=`<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient>
+  <radialGradient id="wet" cx=".3" cy=".25" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="soap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7f9"/><stop offset="1" stop-color="#f3c9d4"/></linearGradient>`;
+  el('rect',{x:0,y:0,width:W,height:H,fill:'var(--grout)'},svg);
+  const gT=el('g',{},svg),g=3;
+  F.tiles.forEach((t,i)=>{const a={x:P+t.x*U+g,y:P+t.y*U+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};
+    el('rect',{...a,fill:tileFill(t),class:'tile','data-i':i},gT);el('rect',{...a,fill:'url(#gl)'},gT);
+    if(t.w*t.h===1)el('rect',{...a,fill:'url(#wet)'},gT);
+    else el('rect',{...a,fill:'none',stroke:'#000','stroke-opacity':.12,'stroke-width':1.5},gT)});
+  // drain
+  const dx=cx(Z.e[0]),dy=cy(Z.e[1]);
+  el('circle',{cx:dx,cy:dy,r:U*.38,fill:'#8d9196',stroke:'#e7e9ea','stroke-width':3},svg);
+  el('circle',{cx:dx,cy:dy,r:U*.3,fill:'#3e4347'},svg);
+  for(let i=-2;i<=2;i++)el('rect',{x:dx-U*.22,y:dy+i*U*.1-1.6,width:U*.44,height:3.2,rx:1.6,fill:'#a9adb1'},svg);
+  gReveal=el('g',{'pointer-events':'none'},svg);
+  gTrail=el('g',{'pointer-events':'none'},svg);
+  gFx=el('g',{'pointer-events':'none'},svg);
+  gSoap=el('g',{'pointer-events':'none'},svg);
+  el('ellipse',{cx:0,cy:U*.2,rx:U*.36,ry:U*.12,fill:'#000',opacity:.18},gSoap);
+  el('rect',{x:-U*.36,y:-U*.24,width:U*.72,height:U*.46,rx:U*.18,fill:'url(#soap)',stroke:'#c98a9b','stroke-width':1.5},gSoap);
+  el('rect',{x:-U*.24,y:-U*.16,width:U*.3,height:U*.08,rx:U*.04,fill:'#fff',opacity:.9},gSoap);
+  for(const [bx,by,br] of [[U*.3,-U*.3,4],[U*.42,-U*.16,2.6],[-U*.34,-U*.3,2.6]])el('circle',{cx:bx,cy:by,r:br,fill:'#fff','fill-opacity':.65,stroke:'#9fc6d8','stroke-width':1},gSoap);
+  placeSoap(cx(pos[0]),cy(pos[1]),0);
+  drawTrail();drawReveal();
+}
+function placeSoap(x,y,rot){gSoap.setAttribute('transform',`translate(${x} ${y}) rotate(${rot})`)}
+function drawTrail(){
+  gTrail.innerHTML='';
+  if(hist.length>1){
+    const pts=hist.map(([x,y])=>`${cx(x)},${cy(y)}`).join(' ');
+    el('polyline',{points:pts,fill:'none',stroke:'#16211f','stroke-width':6,'stroke-linejoin':'round','stroke-linecap':'round',opacity:.18},gTrail);
+    el('polyline',{points:pts,fill:'none',stroke:'var(--teal)','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':'2 7'},gTrail);
+  }
+  hist.forEach(([x,y],i)=>{if(i===0||i===hist.length-1)return;
+    el('circle',{cx:cx(x),cy:cy(y),r:9,fill:'var(--teal)',stroke:'#fff','stroke-width':2},gTrail);
+    el('text',{x:cx(x),y:cy(y)+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#fff','font-family':'Inter,sans-serif'},gTrail).textContent=i});
+}
+function drawReveal(){
+  gReveal.innerHTML='';if(!revealed)return;
+  const r=solution(Z);
+  el('polyline',{points:r.map(([x,y])=>`${cx(x)},${cy(y)}`).join(' '),fill:'none',stroke:'#ffc531','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},gReveal);
+  r.forEach(([x,y],i)=>{if(i===0||i===r.length-1)return;
+    el('circle',{cx:cx(x)+U*.28,cy:cy(y)-U*.28,r:10,fill:'#ffc531',stroke:'#7a4b00','stroke-width':1.5},gReveal);
+    el('text',{x:cx(x)+U*.28,y:cy(y)-U*.28+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#4a2e00','font-family':'Inter,sans-serif'},gReveal).textContent=i});
+}
+
+/* ---------- play ---------- */
+function msg(t,kind){const m=$('msg');m.textContent=t;m.className='msg '+(kind||'info')}
+function stat(){
+  $('stat').innerHTML=`<span class="${moves>Z.par?'over':''}"><b>${moves}</b><small>slides</small></span><span><b>${Z.par}</b><small>par</small></span>`;
+  $('undoB').disabled=done||hist.length<2||animating;
+  $('giveB').disabled=revealed;$('giveB').textContent=done?'Show best route':'Show route';
+}
+const starsFor=m=>m<=Z.par?3:m<=Z.par+2?2:1;
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(d){
+  if(done||animating||!Z)return;
+  const s=slide(Z.F,pos[0],pos[1],d);
+  if(!s.path.length){play('bump');nudge(d);msg(`Can't slide ${DNAME[d]} — something's right there.`,'bad');return}
+  const from=pos;pos=[s.x,s.y];hist.push(pos);moves++;
+  const crossedDrain=s.path.slice(0,-1).some(([x,y])=>x===Z.e[0]&&y===Z.e[1]);
+  play('slide',s.path.length);stat();
+  const x0=cx(from[0]),y0=cy(from[1]),x1=cx(s.x),y1=cy(s.y),dur=reduced()?0:90+s.path.length*55,t0=performance.now();
+  animating=true;
+  const step=now=>{const t=dur?Math.min(1,(now-t0)/dur):1,e=1-(1-t)**3;
+    placeSoap(x0+(x1-x0)*e,y0+(y1-y0)*e,(d==='L'||d==='U'?-1:1)*Math.sin(Math.PI*t)*8);
+    if(t<1)requestAnimationFrame(step);else{animating=false;play('thud');drawTrail();arrived(crossedDrain)}};
+  requestAnimationFrame(step);
+}
+function nudge(d){
+  if(reduced())return;const [dx,dy]=DIRS[d],x=cx(pos[0]),y=cy(pos[1]),t0=performance.now();
+  const step=now=>{const t=Math.min(1,(now-t0)/160);placeSoap(x+dx*Math.sin(Math.PI*t)*5,y+dy*Math.sin(Math.PI*t)*5,0);if(t<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function arrived(crossed){
+  stat();
+  if(pos[0]!==Z.e[0]||pos[1]!==Z.e[1]){
+    if(crossed){play('over');msg(`Whoosh — right over the drain. Slide ${moves}.`,'bad')}
+    else{const left=bfs(Z.F,pos[0],pos[1]).d.get(Z.e[1]*Z.F.cols+Z.e[0]);
+      msg(left===undefined?`Slide ${moves}. Uh-oh — the drain can't be reached from here. Undo to back out.`:`Slide ${moves}.`,left===undefined?'bad':'info')}
+    return;
+  }
+  done=true;const s=revealed?0:starsFor(moves);
+  if(!revealed)record(s);
+  play('win',s);stat();showEnd(s);
+  msg(revealed?`Down the drain in ${moves} slides (after peeking at the route).`:moves===Z.par?`Perfect — ${moves} slides, right at par!`:`Down the drain in ${moves} slides. Par was ${Z.par}.`,'good');
+}
+function showEnd(s){
+  const res=$('res');
+  res.innerHTML=`${revealed?'':`<div class="stars" aria-label="${s} of 3 stars">${[0,1,2].map(i=>i<s?`<span style="animation-delay:${.15+i*.18}s">★</span>`:'<i>★</i>').join('')}</div>`}<div class="info"><h2>${revealed?'Route shown':'Down the drain!'}</h2><p>${moves} slide${moves===1?'':'s'} · par ${Z.par}</p></div><div class="ovb"><button class="btn pri" id="next">Next floor</button>${revealed?'':'<button class="btn" id="seeBest">Best route</button>'}</div>`;
+  res.hidden=false;res.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});
+  $('next').focus({preventScroll:true});
+}
+function record(s){
+  const sz=$('size').value,R=LS.get('slippery-stats',{});const r=R[sz]||{solved:0,par:0,stars:0,streak:0,best:0};
+  r.solved++;r.stars+=s;if(s===3){r.par++;r.streak++;r.best=Math.max(r.best,r.streak)}else r.streak=0;
+  R[sz]=r;LS.set('slippery-stats',R);renderStats();
+}
+function renderStats(){
+  const sz=$('size').value,r=(LS.get('slippery-stats',{})[sz])||{solved:0,par:0,stars:0,streak:0,best:0};
+  $('statsH').textContent=`Your record · ${SIZES[sz].name}`;
+  $('sSolved').textContent=r.solved;$('sPar').textContent=r.par;
+  $('sStreak').textContent=r.streak+(r.best>r.streak?` (best ${r.best})`:'');
+  $('sStars').textContent=r.solved?(r.stars/r.solved).toFixed(1):'–';
+}
+function showBest(){revealed=true;drawReveal();play('reveal');stat();const b=$('seeBest');if(b)b.remove();msg(`The gold line is a shortest route: ${Z.par} slides.`,'info')}
+function giveUp(){
+  if(revealed)return;
+  if(done){showBest();return}
+  const b=$('giveB');
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Give up? Tap again';setTimeout(()=>{b.dataset.arm='';stat()},3000);return}
+  b.dataset.arm='';
+  const R=LS.get('slippery-stats',{}),sz=$('size').value;if(R[sz]){R[sz].streak=0;LS.set('slippery-stats',R);renderStats()}
+  revealed=true;drawReveal();play('reveal');stat();
+  msg(`The gold line is a shortest route: ${Z.par} slides. You can keep going to finish it.`,'info');
+}
+function undo(){
+  if(done||animating||hist.length<2)return;
+  hist.pop();pos=hist[hist.length-1];placeSoap(cx(pos[0]),cy(pos[1]),0);drawTrail();play('undo');stat();
+  msg(`Took a slide back — it still counts. ${moves} slide${moves===1?'':'s'} so far.`,'info');
+}
+function newPuzzle(){
+  Z=makePuzzle($('size').value,Math.floor(Math.random()*1e9));
+  pos=Z.s.slice();hist=[pos];moves=0;done=false;revealed=false;
+  $('res').hidden=true;build();stat();renderStats();
+  msg(`New floor. Par is ${Z.par} slides — get the soap onto the drain.`,'info');
+}
+
+/* ---------- input: keys, swipe, tap beside the soap, on-screen pad ---------- */
+const KEYS={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',w:'U',s:'D',a:'L',d:'R',W:'U',S:'D',A:'L',D:'R'};
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('select'))return;
+  if(KEYS[e.key]){e.preventDefault();go(KEYS[e.key])}
+  else if(e.key==='Backspace'||e.key==='z'||e.key==='Z'){e.preventDefault();undo()}
+});
+let down=null;
+const svgPt=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;down={x:e.clientX,y:e.clientY,p:svgPt(e)};try{svg.setPointerCapture(e.pointerId)}catch(err){}});
+svg.addEventListener('pointerup',e=>{
+  if(!down||!Z)return;const dxs=e.clientX-down.x,dys=e.clientY-down.y,start=down.p;down=null;
+  if(Math.hypot(dxs,dys)>24){go(Math.abs(dxs)>Math.abs(dys)?(dxs>0?'R':'L'):(dys>0?'D':'U'));return}  // swipe
+  const dx=start.x-cx(pos[0]),dy=start.y-cy(pos[1]);                                              // tap
+  if(Math.abs(dx)<U*.5&&Math.abs(dy)<U*.5)return;
+  go(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'));
+});
+document.querySelector('.pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.d)});
+$('res').addEventListener('click',e=>{if(e.target.id==='next'){play('start');newPuzzle()}else if(e.target.id==='seeBest')showBest()});
+$('undoB').addEventListener('click',undo);
+$('giveB').addEventListener('click',giveUp);
+$('new').addEventListener('click',()=>{play('start');newPuzzle()});
+$('size').addEventListener('change',()=>{LS.set('slippery-size',$('size').value);newPuzzle()});
+$('snd').addEventListener('click',()=>{muted=!muted;LS.set('slippery-muted',muted);sndIcon()});
+$('tileSel').innerHTML=Object.entries(PALETTES).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('tileSel').value=LS.get('slippery-tiles','rustic');if(!$('tileSel').value)$('tileSel').value='rustic';
+$('tileSel').addEventListener('change',()=>{LS.set('slippery-tiles',$('tileSel').value);build()});
+$('size').value=LS.get('slippery-size','medium');if(!$('size').value)$('size').value='medium';
+sndIcon();newPuzzle();
+}
+</script>
+</body>
+</html>

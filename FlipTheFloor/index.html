@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip the Floor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzljOTg5MiIvPjxyZWN0IHg9IjIuNSIgeT0iMi41IiB3aWR0aD0iMTciIGhlaWdodD0iMTciIHJ4PSIyIiBmaWxsPSIjZGZkY2M5Ii8+PHJlY3QgeD0iMjIiIHk9IjIuNSIgd2lkdGg9IjcuNSIgaGVpZ2h0PSIxNyIgcng9IjIiIGZpbGw9IiNhYzdhNTgiLz48cmVjdCB4PSIyLjUiIHk9IjIyIiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjIiIGZpbGw9IiNhYzdhNTgiLz48cmVjdCB4PSIxMi41IiB5PSIyMiIgd2lkdGg9IjE3IiBoZWlnaHQ9IjcuNSIgcng9IjIiIGZpbGw9IiNkZmRjYzkiLz48cGF0aCBkPSJNNyAxMWE0IDQgMCAwIDEgNy0yLjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNmU3MiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xNC44IDUuNmwtLjQgMy4zLTMuMi0uNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGY2ZTcyIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTE1IDEzYTQgNCAwIDAgMS03IDIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGY2ZTcyIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTcuMiAxOC40bC40LTMuMyAzLjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGY2ZTcyIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful puzzle, same family as the other Bathroom Floor games.
+   IDEA: two-sided tiles — tap one and it flips over along with every tile it shares grout with.
+   PICTURE: the floor, half terracotta and half cream; tiles flip with a little turn.
+   COLOUR and TYPE: dark and light glaze per scheme, warm grout, deep teal accent; Outfit + Inter.
+   LAYOUT: status bar over a large board, stats panel on the right; stacks on narrow screens. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e9edee,#121a1d);--panel:light-dark(#ffffff,#1b2529);--ink:light-dark(#16211f,#e7eeec);
+ --muted:light-dark(#5d6b69,#97a6a3);--line:light-dark(#d5dcdc,#2c3a3e);--teal:light-dark(#0f6e72,#4fc1c3);
+ --bad:#d1432d;--good:#1f9a63;--gold:#e9a21b;--grout:light-dark(#9c9892,#4c4740);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.5vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--teal)}
+.tag{color:var(--muted);margin:4px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,select{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.pri{background:var(--teal);color:#fff;border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1;display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stat b{font:700 24px/1 Outfit,sans-serif}.stat small{color:var(--muted);margin-left:4px}
+.stat .over b{color:var(--bad)}
+.icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0}
+.icon svg{width:20px;height:20px}
+.board{position:relative;background:var(--grout);border-radius:14px;padding:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.18),0 10px 30px -14px rgba(0,0,0,.4)}
+#svg{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#svg .tg{transform-box:fill-box;transform-origin:center}
+#svg .tg.fl{animation:flip .32s ease-in-out both}
+@keyframes flip{0%{transform:scaleY(1)}50%{transform:scaleY(.08)}100%{transform:scaleY(1)}}
+.res{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.res[hidden]{display:none}
+.res h2{font:700 22px/1.1 Outfit,sans-serif;margin:0}
+.res .info{flex:1 1 200px}.res .info p{margin:2px 0;color:var(--muted)}
+.res .ovb{display:flex;gap:8px;flex-wrap:wrap}
+.stars{font-size:34px;letter-spacing:4px;color:var(--gold);line-height:1}
+.stars i{font-style:normal;color:var(--line)}
+.stars span{display:inline-block;animation:pop .45s ease-out both}
+.msg{min-height:44px;margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--line)}
+.msg.good{border-left-color:var(--good)}.msg.bad{border-left-color:var(--bad)}.msg.info{border-left-color:var(--teal)}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.card h2{font:600 17px/1.2 Outfit,sans-serif;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 b{display:block;font:700 26px/1 Outfit,sans-serif}.grid2 small{color:var(--muted)}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}
+.opts select{min-height:40px;padding:0 10px;width:100%}
+label.tog{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;cursor:pointer;min-height:32px}
+ul.how{margin:0;padding-left:18px;color:var(--muted)}ul.how li{margin:3px 0}
+kbd{font:12px Inter;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.btn,select,.icon{min-height:46px}.icon{width:46px;height:46px}label.tog{min-height:44px}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+</style>
+<div class="wrap">
+ <header>
+  <div><h1>Flip the <span>Floor</span></h1><p class="tag">Tap a tile to flip it — and every tile it shares grout with. Turn the whole floor cream.</p></div>
+  <div class="ctl">
+   <select id="size" aria-label="Floor size"><option value="small">Small floor</option><option value="medium" selected>Medium floor</option><option value="large">Large floor</option></select>
+   <button class="btn pri" id="new">New floor</button>
+  </div>
+ </header>
+ <main>
+  <div class="top">
+   <div class="stat" id="stat"></div>
+   <button class="btn" id="undoB">Undo</button>
+   <button class="btn" id="giveB">Show solution</button>
+   <button class="icon" id="snd" aria-label="Mute sounds" title="Sound"></button>
+  </div>
+  <div class="res" id="res" hidden></div>
+  <div class="board"><svg id="svg" aria-label="Floor of two-sided tiles"></svg></div>
+  <div class="msg info" id="msg">Tap any tile to flip it and its neighbors.</div>
+ </main>
+ <aside>
+  <div class="card"><h2 id="statsH">Your record</h2>
+   <div class="grid2">
+    <div><b id="sSolved">0</b><small>floors flipped</small></div>
+    <div><b id="sPar">0</b><small>solved at par</small></div>
+    <div><b id="sStreak">0</b><small>par streak</small></div>
+    <div><b id="sStars">–</b><small>avg stars</small></div>
+   </div>
+  </div>
+  <div class="card"><h2>How to play</h2>
+   <ul class="how">
+    <li>Every tile has a dark side and a light side.</li>
+    <li>Tapping a tile flips it and every tile that shares a stretch of grout with it. Touching only at a corner doesn't count, so big tiles flip more neighbors.</li>
+    <li>Make the whole floor light in as few taps as you can. Par is the fewest possible.</li>
+    <li>Tapping the same tile twice cancels out — order never matters, only which tiles you tap.</li>
+    <li>Stars: ★★★ at par, ★★ within two extra taps, ★ for finishing. Undo taps the last tile again, so it counts as a tap.</li>
+   </ul>
+  </div>
+  <div class="card"><h2>Options</h2>
+   <div class="opts"><label for="palSel">Tile colors</label><select id="palSel"></select></div>
+   <label class="tog"><input type="checkbox" id="preview" checked> Outline the tiles a tap will flip</label>
+  </div>
+ </aside>
+</div>
+<script>
+{
+const U=44,P=10,NS='http://www.w3.org/2000/svg';
+const SIZES={small:{c:8,r:6,lo:3,hi:5,name:'Small'},medium:{c:10,r:7,lo:5,hi:8,name:'Medium'},large:{c:13,r:9,lo:8,hi:12,name:'Large'}};
+const WEIGHTS=[[1,1,3],[2,1,2],[1,2,2],[2,2,3]];
+// [dark side shades, light side shades]
+const PALS={
+  rustic:{name:'Rustic',dark:['#ac7a58','#a66d4a','#b5845f','#b07657'],light:['#dfdcc9','#e3dccb','#dad6c3','#e6e1cf']},
+  pastels:{name:'Pastels',dark:['#d98b96','#d3838f','#de94a0','#d6889a'],light:['#f6f0e3','#f2ebdc','#f8f3e8','#f3ecde']},
+  slate:{name:'Slate & white',dark:['#5d6770','#58626b','#646e77','#5a646d'],light:['#f4f4f1','#f0f0ec','#f7f7f4','#eeeeea']}
+};
+const $=id=>document.getElementById(id);
+const svg=$('svg');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pal=()=>PALS[$('palSel').value]||PALS.rustic;
+
+/* ---------- sound ---------- */
+let AC=null,muted=LS.get('flip-muted',false);
+function ac(){if(muted)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const now=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,now);if(f2)o.frequency.exponentialRampToValueAtTime(f2,now+dur);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol||.15,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+dur);o.connect(g);g.connect(a.destination);o.start(now);o.stop(now+dur+.05)}
+const SFX={
+  flip:n=>{for(let i=0;i<Math.min(n,6);i++)tone(900-i*70,i*.035,.06,'triangle',.11,600-i*40)},
+  undo:()=>tone(760,0,.13,'triangle',.16,380),
+  win:s=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.08,.45,'triangle',.15));for(let i=0;i<s;i++)tone(1568+i*200,.5+i*.18,.35,'sine',.12)},
+  reveal:()=>{tone(440,0,.2,'sine',.12,330);tone(330,.18,.35,'sine',.12,262)},
+  start:()=>{tone(660,0,.1,'sine',.13);tone(990,.11,.18,'sine',.13)}
+};
+const play=(k,a)=>{try{SFX[k](a)}catch(e){}};
+function sndIcon(){$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`}
+
+/* ---------- floor + maths ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genFloor(cols,rows,r){
+  const grid=Array.from({length:rows},()=>Array(cols).fill(-1)),tiles=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    if(grid[y][x]!==-1)continue;
+    const fits=(w,h)=>{if(x+w>cols||y+h>rows)return false;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(grid[j][i]!==-1)return false;return true};
+    const opts=WEIGHTS.filter(o=>fits(o[0],o[1]));
+    let t=opts.reduce((a,o)=>a+o[2],0)*r(),pick=opts[0];
+    for(const o of opts){if((t-=o[2])<0){pick=o;break}}
+    const id=tiles.length;tiles.push({x,y,w:pick[0],h:pick[1],k:Math.floor(r()*4)});
+    for(let j=y;j<y+pick[1];j++)for(let i=x;i<x+pick[0];i++)grid[j][i]=id;
+  }
+  const adj=tiles.map(()=>new Set());
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const a=grid[y][x];
+    if(x+1<cols&&grid[y][x+1]!==a){adj[a].add(grid[y][x+1]);adj[grid[y][x+1]].add(a)}
+    if(y+1<rows&&grid[y+1][x]!==a){adj[a].add(grid[y+1][x]);adj[grid[y+1][x]].add(a)}}
+  return {cols,rows,grid,tiles,adj:adj.map(s=>[...s])};
+}
+// Tapping tile i flips i and its neighbors, so a set of taps x clears the floor when (I+A)x = dark (mod 2).
+// Gaussian elimination over GF(2) gives one answer plus the free choices; trying every free choice finds the fewest taps.
+function minTaps(F,dark){
+  const n=F.tiles.length,one=1n;
+  const rows=F.tiles.map((t,i)=>{let m=one<<BigInt(i);for(const u of F.adj[i])m|=one<<BigInt(u);return {m,b:dark[i]?1:0}});
+  // (I+A) is symmetric, so row i of the matrix is tile i's flip pattern
+  const piv=[];let r=0;
+  for(let c=0;c<n&&r<n;c++){
+    const bit=one<<BigInt(c);let p=-1;for(let i=r;i<n;i++)if(rows[i].m&bit){p=i;break}
+    if(p<0)continue;[rows[r],rows[p]]=[rows[p],rows[r]];
+    for(let i=0;i<n;i++)if(i!==r&&(rows[i].m&bit)){rows[i].m^=rows[r].m;rows[i].b^=rows[r].b}
+    piv.push(c);r++;
+  }
+  for(let i=r;i<n;i++)if(rows[i].b)return null;  // unsolvable (never happens for scrambled floors)
+  const pivSet=new Set(piv),free=[];for(let c=0;c<n;c++)if(!pivSet.has(c))free.push(c);
+  const solveWith=fv=>{const x=new Array(n).fill(0);free.forEach((c,k)=>x[c]=fv>>k&1);
+    for(let k=piv.length-1;k>=0;k--){const c=piv[k],row=rows[k];let v=row.b;for(const f of free)if(x[f]&&(row.m>>BigInt(f)&one))v^=1;x[c]=v}
+    return x};
+  let best=null,bw=Infinity;const tries=free.length<=14?1<<free.length:1;
+  for(let fv=0;fv<tries;fv++){const x=solveWith(fv),w=x.reduce((a,b)=>a+b,0);if(w<bw){bw=w;best=x}}
+  return best;
+}
+function makePuzzle(sz){
+  const S=SIZES[sz];
+  for(let attempt=0;attempt<400;attempt++){
+    const r=rng(Math.floor(Math.random()*1e9)),F=genFloor(S.c,S.r,r),n=F.tiles.length;
+    const dark=new Array(n).fill(0),taps=S.lo+Math.floor(r()*(S.hi-S.lo+1));
+    const chosen=new Set();while(chosen.size<taps)chosen.add(Math.floor(r()*n));
+    for(const i of chosen){dark[i]^=1;for(const u of F.adj[i])dark[u]^=1}
+    if(!dark.some(Boolean))continue;
+    const sol=minTaps(F,dark);if(!sol)continue;
+    const par=sol.reduce((a,b)=>a+b,0);
+    if(par<S.lo||par>S.hi)continue;
+    return {F,start:dark.slice(),par,sol};
+  }
+}
+
+/* ---------- drawing ---------- */
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+let Z,dark,taps,moves,done,revealed,tileG=[],gPrev,gSol;
+function build(){
+  const F=Z.F;svg.innerHTML='';tileG=[];
+  const W=F.cols*U+2*P,H=F.rows*U+2*P;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('defs',{},svg).innerHTML=`<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>`;
+  el('rect',{x:0,y:0,width:W,height:H,fill:'var(--grout)'},svg);
+  F.tiles.forEach((t,i)=>{const g=3,a={x:P+t.x*U+g,y:P+t.y*U+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};
+    const G=el('g',{class:'tg'},svg),base=el('rect',{...a},G);el('rect',{...a,fill:'url(#gl)'},G);tileG.push({G,base})});
+  gSol=el('g',{'pointer-events':'none'},svg);gPrev=el('g',{'pointer-events':'none'},svg);
+  paint();drawSol();
+}
+function paint(){const p=pal();Z.F.tiles.forEach((t,i)=>tileG[i].base.setAttribute('fill',(dark[i]?p.dark:p.light)[t.k]))}
+function drawSol(){
+  gSol.innerHTML='';if(!revealed)return;
+  // which tiles still need tapping from here: the fewest taps that clear the current floor
+  const need=minTaps(Z.F,dark)||[];
+  need.forEach((v,i)=>{if(!v)return;const t=Z.F.tiles[i],x=P+(t.x+t.w/2)*U,y=P+(t.y+t.h/2)*U;
+    el('circle',{cx:x,cy:y,r:12,fill:'#ffc531',stroke:'#7a4b00','stroke-width':2},gSol);
+    el('circle',{cx:x,cy:y,r:4,fill:'#7a4b00'},gSol)});
+}
+function preview(i){
+  gPrev.innerHTML='';if(i<0||done||!$('preview').checked)return;
+  for(const v of [i,...Z.F.adj[i]]){const t=Z.F.tiles[v];
+    el('rect',{x:P+t.x*U+2,y:P+t.y*U+2,width:t.w*U-4,height:t.h*U-4,rx:5,fill:'none',stroke:v===i?'#fff':'#0f6e72','stroke-width':v===i?3.5:3,'stroke-dasharray':v===i?'':'6 4'},gPrev)}
+}
+
+/* ---------- play ---------- */
+function msg(t,kind){const m=$('msg');m.textContent=t;m.className='msg '+(kind||'info')}
+function stat(){
+  const left=dark.filter(Boolean).length;
+  $('stat').innerHTML=`<span class="${moves>Z.par?'over':''}"><b>${moves}</b><small>taps</small></span><span><b>${Z.par}</b><small>par</small></span><span><b>${left}</b><small>dark tiles</small></span>`;
+  $('undoB').disabled=done||!taps.length;$('giveB').disabled=revealed&&!done;$('giveB').textContent=done?'Show best solution':'Show solution';
+}
+const starsFor=m=>m<=Z.par?3:m<=Z.par+2?2:1;
+function tap(i,isUndo){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const group=[i,...Z.F.adj[i]];
+  for(const v of group)dark[v]^=1;
+  moves++;if(isUndo)taps.pop();else taps.push(i);
+  group.forEach((v,k)=>{const G=tileG[v].G;
+    if(reduced){paint();return}
+    setTimeout(()=>{G.classList.remove('fl');void G.getBBox();G.classList.add('fl');setTimeout(()=>{const t=Z.F.tiles[v];tileG[v].base.setAttribute('fill',(dark[v]?pal().dark:pal().light)[t.k])},150)},k===0?0:50+k*25)});
+  play(isUndo?'undo':'flip',group.length);stat();drawSol();
+  if(!dark.some(Boolean))setTimeout(win,420);
+  else msg(isUndo?`Tapped that tile again to undo — it still counts. ${moves} tap${moves===1?'':'s'}.`:`Flipped ${group.length} tile${group.length===1?'':'s'}. ${dark.filter(Boolean).length} dark left.`,'info');
+}
+function win(){
+  done=true;gPrev.innerHTML='';const s=revealed?0:starsFor(moves);
+  if(!revealed)record(s);
+  play('win',s);stat();
+  const res=$('res');
+  res.innerHTML=`${revealed?'':`<div class="stars" aria-label="${s} of 3 stars">${[0,1,2].map(i=>i<s?`<span style="animation-delay:${.15+i*.18}s">★</span>`:'<i>★</i>').join('')}</div>`}<div class="info"><h2>${revealed?'Floor flipped (with help)':'Floor flipped!'}</h2><p>${moves} tap${moves===1?'':'s'} · par ${Z.par}</p></div><div class="ovb"><button class="btn pri" id="next">Next floor</button></div>`;
+  res.hidden=false;res.scrollIntoView({block:'nearest'});$('next').focus({preventScroll:true});
+  msg(revealed?`All light in ${moves} taps (after peeking).`:moves===Z.par?`Perfect — ${moves} taps, right at par!`:`All light in ${moves} taps. Par was ${Z.par}.`,'good');
+}
+function record(s){
+  const sz=$('size').value,R=LS.get('flip-stats',{});const r=R[sz]||{solved:0,par:0,stars:0,streak:0,best:0};
+  r.solved++;r.stars+=s;if(s===3){r.par++;r.streak++;r.best=Math.max(r.best,r.streak)}else r.streak=0;
+  R[sz]=r;LS.set('flip-stats',R);renderStats();
+}
+function renderStats(){
+  const sz=$('size').value,r=(LS.get('flip-stats',{})[sz])||{solved:0,par:0,stars:0,streak:0,best:0};
+  $('statsH').textContent=`Your record · ${SIZES[sz].name}`;
+  $('sSolved').textContent=r.solved;$('sPar').textContent=r.par;
+  $('sStreak').textContent=r.streak+(r.best>r.streak?` (best ${r.best})`:'');
+  $('sStars').textContent=r.solved?(r.stars/r.solved).toFixed(1):'–';
+}
+function giveUp(){
+  if(done){ // after finishing: show the par solution from the starting floor
+    gSol.innerHTML='';Z.sol.forEach((v,i)=>{if(!v)return;const t=Z.F.tiles[i],x=P+(t.x+t.w/2)*U,y=P+(t.y+t.h/2)*U;
+      el('circle',{cx:x,cy:y,r:12,fill:'#ffc531',stroke:'#7a4b00','stroke-width':2},gSol);el('circle',{cx:x,cy:y,r:4,fill:'#7a4b00'},gSol)});
+    play('reveal');$('giveB').disabled=true;msg(`From the starting floor, tapping the ${Z.par} gold-marked tiles (in any order) clears it.`,'info');return}
+  if(revealed)return;
+  const b=$('giveB');
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Give up? Tap again';setTimeout(()=>{b.dataset.arm='';stat()},3000);return}
+  b.dataset.arm='';
+  const R=LS.get('flip-stats',{}),sz=$('size').value;if(R[sz]){R[sz].streak=0;LS.set('flip-stats',R);renderStats()}
+  revealed=true;drawSol();play('reveal');stat();
+  msg('Tap each gold-marked tile once, in any order. The marks update as you go.','info');
+}
+function newPuzzle(){
+  Z=makePuzzle($('size').value);
+  dark=Z.start.slice();taps=[];moves=0;done=false;revealed=false;
+  $('res').hidden=true;build();stat();renderStats();
+  msg(`New floor. Par is ${Z.par} taps — turn every tile light.`,'info');
+}
+
+/* ---------- input ---------- */
+function tileAt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.floor((p.x-P)/U),y=Math.floor((p.y-P)/U);return x>=0&&y>=0&&x<Z.F.cols&&y<Z.F.rows?Z.F.grid[y][x]:-1}
+svg.addEventListener('click',e=>{if(done||!Z)return;const i=tileAt(e);if(i>=0){tap(i,false);preview(e.pointerType==='mouse'||e.pointerType===''?i:-1)}});
+svg.addEventListener('pointermove',e=>{if(Z&&e.pointerType==='mouse')preview(tileAt(e))});
+svg.addEventListener('pointerleave',()=>{if(gPrev)gPrev.innerHTML=''});
+$('undoB').addEventListener('click',()=>{if(!done&&taps.length)tap(taps[taps.length-1],true)});
+document.addEventListener('keydown',e=>{if(e.target.closest('select,input'))return;if((e.key==='Backspace'||e.key==='z'||e.key==='Z')&&!done&&taps.length){e.preventDefault();tap(taps[taps.length-1],true)}});
+$('giveB').addEventListener('click',giveUp);
+$('new').addEventListener('click',()=>{play('start');newPuzzle()});
+$('res').addEventListener('click',e=>{if(e.target.id==='next'){play('start');newPuzzle()}});
+$('size').addEventListener('change',()=>{LS.set('flip-size',$('size').value);newPuzzle()});
+$('snd').addEventListener('click',()=>{muted=!muted;LS.set('flip-muted',muted);sndIcon()});
+$('preview').checked=LS.get('flip-preview',true);$('preview').addEventListener('change',()=>{LS.set('flip-preview',$('preview').checked);gPrev.innerHTML=''});
+$('palSel').innerHTML=Object.entries(PALS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('palSel').value=LS.get('flip-pal','rustic');if(!$('palSel').value)$('palSel').value='rustic';
+$('palSel').addEventListener('change',()=>{LS.set('flip-pal',$('palSel').value);if(Z)paint()});
+$('size').value=LS.get('flip-size','medium');if(!$('size').value)$('size').value='medium';
+sndIcon();newPuzzle();
+}
+</script>
+</body>
+</html>

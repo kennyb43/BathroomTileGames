@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re-Tile</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzljOTg5MiIvPjxyZWN0IHg9IjIuNSIgeT0iMi41IiB3aWR0aD0iNy41IiBoZWlnaHQ9IjE3IiByeD0iMS42IiBmaWxsPSIjYjljN2NmIi8+PHJlY3QgeD0iMTIuNSIgeT0iMi41IiB3aWR0aD0iMTciIGhlaWdodD0iNy41IiByeD0iMS42IiBmaWxsPSIjYjljN2NmIi8+PHJlY3QgeD0iMi41IiB5PSIyMiIgd2lkdGg9IjcuNSIgaGVpZ2h0PSI3LjUiIHJ4PSIxLjYiIGZpbGw9IiNhZDc2NTAiLz48cmVjdCB4PSIxMiIgeT0iMTIiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgZmlsbD0iIzU3NTI0YiIvPjxyZWN0IHg9IjEzLjUiIHk9IjEzLjUiIHdpZHRoPSIxNiIgaGVpZ2h0PSI3LjUiIHJ4PSIxLjYiIGZpbGw9IiNkY2Q2YzIiIHN0cm9rZT0iIzBmNmU3MiIgc3Ryb2tlLXdpZHRoPSIxLjQiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjIyIiByPSI0IiBmaWxsPSIjZDE0MzJkIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHBhdGggZD0iTTEwLjMgMjAuM2wzLjQgMy40TTEzLjcgMjAuM2wtMy40IDMuNCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm logic puzzle, same family as Grout Lines and Knight Maze.
+   IDEA: a patch of bathroom floor has been chipped out; fit the spare tiles back in.
+   PICTURE: the floor with a dark mortar-bed hole, and a tray of spare tiles above it.
+   COLOUR and TYPE: Rustic tile palette, warm grout, deep teal accent; Outfit + Inter.
+   LAYOUT: tray + status bar over a large board, stats panel on the right; stacks on narrow screens. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e9edee,#121a1d);--panel:light-dark(#ffffff,#1b2529);--ink:light-dark(#16211f,#e7eeec);
+ --muted:light-dark(#5d6b69,#97a6a3);--line:light-dark(#d5dcdc,#2c3a3e);--teal:light-dark(#0f6e72,#4fc1c3);
+ --bad:#d1432d;--good:#1f9a63;--grout:light-dark(#9c9892,#4c4740);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.5vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--teal)}
+.tag{color:var(--muted);margin:4px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,select{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.pri{background:var(--teal);color:#fff;border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tray{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.pc{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 12px 6px 8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-variant-numeric:tabular-nums}
+.pc[aria-pressed=true]{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}
+.pc:disabled{opacity:.35;cursor:default}
+.pc svg{display:block}
+.pc small{color:var(--muted);font-weight:400}
+.stat{display:flex;gap:16px;align-items:baseline;font-variant-numeric:tabular-nums}
+.stat b{font:700 22px/1 Outfit,sans-serif}.stat small{color:var(--muted);margin-left:4px}
+.icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0}
+.icon svg{width:20px;height:20px}
+.board{position:relative;background:var(--grout);border-radius:14px;padding:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.18),0 10px 30px -14px rgba(0,0,0,.4)}
+#svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.res{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.res[hidden]{display:none}
+.res h2{font:700 22px/1.1 Outfit,sans-serif;margin:0}
+.res .info{flex:1 1 200px}.res .info p{margin:2px 0;color:var(--muted)}
+.res .ovb{display:flex;gap:8px;flex-wrap:wrap}
+.msg{min-height:44px;margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--line)}
+.msg.good{border-left-color:var(--good)}.msg.bad{border-left-color:var(--bad)}.msg.info{border-left-color:var(--teal)}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.card h2{font:600 17px/1.2 Outfit,sans-serif;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 b{display:block;font:700 26px/1 Outfit,sans-serif}.grid2 small{color:var(--muted)}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}
+.opts select{min-height:40px;padding:0 10px;width:100%}
+ul.how{margin:0;padding-left:18px;color:var(--muted)}ul.how li{margin:3px 0}
+.how svg{vertical-align:-3px}
+kbd{font:12px Inter;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+.proto{font-size:13px;color:var(--muted);margin:0}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.btn,select,.icon{min-height:46px}.icon{width:46px;height:46px}}
+</style>
+<div class="wrap">
+ <header>
+  <div><h1>Re-<span>Tile</span></h1><p class="tag">A patch of floor is missing. Fit every spare tile back in — without letting four corners meet.</p></div>
+  <div class="ctl">
+   <select id="size" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+   <button class="btn pri" id="new">New floor</button>
+  </div>
+ </header>
+ <main>
+  <div class="top">
+   <div class="tray" id="tray" role="group" aria-label="Spare tiles"></div>
+   <div class="stat" id="stat"></div>
+   <button class="btn" id="hintB">Hint</button>
+   <button class="btn" id="clearB">Clear</button>
+   <button class="icon" id="snd" aria-label="Mute sounds" title="Sound"></button>
+  </div>
+  <div class="res" id="res" hidden></div>
+  <div class="board"><svg id="svg" aria-label="Tile floor with a missing patch"></svg></div>
+  <div class="msg info" id="msg">Pick a spare tile above, then tap the empty patch to set it.</div>
+ </main>
+ <aside>
+  <div class="card"><h2 id="statsH">Your record</h2>
+   <div class="grid2">
+    <div><b id="sSolved">0</b><small>floors fixed</small></div>
+    <div><b id="sClean">0</b><small>fixed with no hints</small></div>
+    <div><b id="sBest">–</b><small>fastest</small></div>
+    <div><b id="sAvg">–</b><small>average time</small></div>
+   </div>
+  </div>
+  <div class="card"><h2>How to play</h2>
+   <ul class="how">
+    <li>Fill the dark patch using exactly the spare tiles in the tray.</li>
+    <li>The one rule: <b>four tile corners may never meet at a point</b>. Grout lines can make T shapes, never + crossings. The rest of the floor already follows it.</li>
+    <li>A crossing you create shows as a red <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#d1432d"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/></svg>. Every puzzle has exactly one solution.</li>
+    <li>Tap a tile you placed to pick it back up. Rotate the 1×2 tile with the tray button again or <kbd>R</kbd>. Keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick a tile.</li>
+   </ul>
+  </div>
+  <div class="card"><h2>Options</h2>
+   <div class="opts"><label for="tileSel">Tile colors</label><select id="tileSel"></select></div>
+   <p class="proto" style="margin-top:10px">Prototype — part of the Bathroom Floor games.</p>
+  </div>
+ </aside>
+</div>
+<script>
+{
+const U=44,P=10,NS='http://www.w3.org/2000/svg';
+// Difficulty = how many trial placements a plain solver needs before the one solution is proven.
+// That tracks how often a person will find a layout that looks right but strands the last tiles.
+const SIZES={
+  easy:  {c:12,r:8, hole:20,min:60,  max:400,  name:'Easy'},
+  medium:{c:15,r:10,hole:26,min:400, max:2000, name:'Medium'},
+  hard:  {c:16,r:11,hole:32,min:2000,max:1e9,  name:'Hard'}};
+const WEIGHTS=[[1,1,3],[2,1,2],[1,2,2],[2,2,3]];
+const KINDS={a:{w:1,h:1,label:'1×1'},b:{w:2,h:1,label:'1×2'},c:{w:2,h:2,label:'2×2'}};
+const kindOf=(w,h)=>w*h===1?'a':w*h===2?'b':'c';
+const $=id=>document.getElementById(id);
+const svg=$('svg');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- colours (same schemes as the other floor games) ---------- */
+const PLAIN=['#fbfaf6','#f6f4ee','#f1eee6','#f8f7f3','#eef2f1','#f4efe6'];
+const PALETTES={
+  rustic:{name:'Rustic',1:['#ac7a58','#a66d4a','#b5845f','#c19e7b','#b07657','#ba8e6a'],2:['#c4ced2','#bcc8ce','#c9d3d6','#b8c4cb','#c2cdd3','#cdd6d8'],4:['#d7d7c4','#d0c1a4','#dcd9c6','#d4c8ae','#dfe1d3','#d2c6aa']},
+  pastels:{name:'Pastels',1:['#e3a2aa','#dd99a2','#e8acb3','#e09fa8','#e6a7ae','#da97a0'],2:['#a6d5c0','#9ecfb9','#afdac6','#a2d2bc','#aad7c3','#9bccb6'],4:['#f6f0e3','#f2ebdc','#f8f3e8','#f0e8d8','#f5eee0','#f3ecde']},
+  plain:{name:'No color',1:PLAIN,2:PLAIN,4:PLAIN}
+};
+const fill=(w,h,k)=>(PALETTES[$('tileSel').value]||PALETTES.rustic)[w*h][k];
+
+/* ---------- sound ---------- */
+let AC=null,muted=LS.get('retile-muted',false);
+function ac(){if(muted)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const now=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,now);if(f2)o.frequency.exponentialRampToValueAtTime(f2,now+dur);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol||.15,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+dur);o.connect(g);g.connect(a.destination);o.start(now);o.stop(now+dur+.05)}
+const SFX={
+  place:s=>{tone(300+s*90,0,.07,'triangle',.2,220+s*60);tone(2200,0,.02,'square',.04)},
+  lift:()=>tone(500,0,.1,'triangle',.14,800),
+  bad:()=>{tone(170,0,.26,'sawtooth',.08,105);tone(176,0,.26,'square',.05,108)},
+  cross:()=>{tone(392,0,.12,'square',.06);tone(370,.1,.16,'square',.06)},
+  sel:()=>tone(1200,0,.04,'triangle',.08),
+  hint:()=>tone(1320,0,.3,'sine',.1,1760),
+  win:()=>{[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone(f,i*.08,.5,'triangle',.14));[1046.5,1318.5,1567.98].forEach(f=>tone(f,.5,.9,'sine',.07))}
+};
+const play=(k,a)=>{try{SFX[k](a)}catch(e){}};
+function sndIcon(){$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`}
+
+/* ---------- puzzle generation ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// A whole floor where four tile corners never meet (only T-junctions), built by backtracking.
+function genFloor(cols,rows,r){
+  const g=Array.from({length:rows},()=>Array(cols).fill(-1)),T=[];let steps=0;
+  const plusAt=(vx,vy)=>{if(vx<=0||vy<=0||vx>=cols||vy>=rows)return false;const q=[g[vy-1][vx-1],g[vy-1][vx],g[vy][vx-1],g[vy][vx]];return q.indexOf(-1)<0&&new Set(q).size===4};
+  const rec=i=>{
+    if(++steps>30000)return false;
+    while(i<cols*rows&&g[Math.floor(i/cols)][i%cols]>=0)i++;
+    if(i===cols*rows)return true;
+    const x=i%cols,y=Math.floor(i/cols);
+    const opts=WEIGHTS.filter(([w,h])=>{if(x+w>cols||y+h>rows)return false;for(let j=y;j<y+h;j++)for(let k=x;k<x+w;k++)if(g[j][k]>=0)return false;return true})
+      .map(o=>[o,r()*o[2]]).sort((a,b)=>b[1]-a[1]).map(o=>o[0]);
+    for(const [w,h] of opts){
+      const id=T.length;T.push({x,y,w,h,k:Math.floor(r()*6)});
+      for(let j=y;j<y+h;j++)for(let k=x;k<x+w;k++)g[j][k]=id;
+      let ok=true;for(let j=y;j<=y+h&&ok;j++)for(let k=x;k<=x+w&&ok;k++)if(plusAt(k,j))ok=false;
+      if(ok&&rec(i+1))return true;
+      T.pop();for(let j=y;j<y+h;j++)for(let k=x;k<x+w;k++)g[j][k]=-1;
+    }
+    return false;
+  };
+  return rec(0)?{cols,rows,g,T}:null;
+}
+function cutHole(F,r,target){
+  const nb=t=>{const {x,y,w,h}=F.T[t],s=new Set();
+    for(let i=x;i<x+w;i++){if(y>0)s.add(F.g[y-1][i]);if(y+h<F.rows)s.add(F.g[y+h][i])}
+    for(let j=y;j<y+h;j++){if(x>0)s.add(F.g[j][x-1]);if(x+w<F.cols)s.add(F.g[j][x+w])}
+    return s};
+  const start=Math.floor(r()*F.T.length),S=new Set([start]);let area=F.T[start].w*F.T[start].h;
+  while(area<target){const fr=[];for(const t of S)for(const n of nb(t))if(!S.has(n))fr.push(n);if(!fr.length)break;const t=fr[Math.floor(r()*fr.length)];if(S.has(t))continue;S.add(t);area+=F.T[t].w*F.T[t].h}
+  return [...S];
+}
+// Count solutions (stopping at 2) for filling the hole with exactly the removed tiles under the no-crossing rule.
+function countSolutions(F,holeTiles,cap){
+  const own=new Map(),hole=new Set(),inv={a:0,b:0,c:0};
+  for(const t of holeTiles){const {x,y,w,h}=F.T[t];inv[kindOf(w,h)]++;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)hole.add(j*F.cols+i)}
+  const order=[...hole].sort((a,b)=>a-b);let sols=0,nodes=0,nid=0;
+  const idAt=(x,y)=>{const c=y*F.cols+x;return hole.has(c)?(own.has(c)?own.get(c):null):F.g[y][x]};
+  const plusAt=(vx,vy)=>{if(vx<=0||vy<=0||vx>=F.cols||vy>=F.rows)return false;const q=[idAt(vx-1,vy-1),idAt(vx,vy-1),idAt(vx-1,vy),idAt(vx,vy)];return q.indexOf(null)<0&&new Set(q).size===4};
+  const rec=()=>{
+    if(++nodes>cap||sols>=2)return;
+    let c=-1;for(const o of order)if(!own.has(o)){c=o;break}
+    if(c<0){sols++;return}
+    const x=c%F.cols,y=Math.floor(c/F.cols);
+    for(const [k,w,h] of [['c',2,2],['b',2,1],['b',1,2],['a',1,1]]){
+      if(!inv[k])continue;const cs=[];let fits=true;
+      for(let j=y;j<y+h&&fits;j++)for(let i=x;i<x+w;i++){const cc=j*F.cols+i;if(i>=F.cols||!hole.has(cc)||own.has(cc)){fits=false;break}cs.push(cc)}
+      if(!fits)continue;
+      const id='n'+(nid++);for(const cc of cs)own.set(cc,id);
+      let ok=true;for(let j=y;j<=y+h&&ok;j++)for(let i=x;i<=x+w&&ok;i++)if(plusAt(i,j))ok=false;
+      if(ok){inv[k]--;rec();inv[k]++}
+      for(const cc of cs)own.delete(cc);
+    }
+  };
+  rec();return {sols,nodes};
+}
+function makePuzzle(sz){
+  const S=SIZES[sz],r=rng(Math.floor(Math.random()*1e9)),t0=performance.now();let best=null,bestGap=Infinity;
+  // keep generating until a unique puzzle lands in this difficulty's range (or time runs out, then take the closest)
+  while(performance.now()-t0<3000||!best){
+    const F=genFloor(S.c,S.r,r);if(!F)continue;
+    for(let tries=0;tries<6;tries++){
+      const H=cutHole(F,r,S.hole),res=countSolutions(F,H,80000);
+      if(res.sols!==1)continue;
+      const gap=res.nodes<S.min?S.min-res.nodes:res.nodes>S.max?res.nodes-S.max:0;
+      if(gap<bestGap){bestGap=gap;best={F,H,nodes:res.nodes}}
+      if(!gap)return best;
+    }
+  }
+  return best;
+}
+/* ---------- state + drawing ---------- */
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+let Z,hole,placed,inv,sel='a',rotB=false,done,hints,placements,startT,gPlaced,gMarks,gPrev,gFix,nextId=0;
+// placed: Map id -> {x,y,w,h,k}; cellOwner: Map cell -> id
+let owner=new Map();
+const cellIdx=(x,y)=>y*Z.F.cols+x;
+function piece(){const K=KINDS[sel];return sel==='b'&&rotB?{w:1,h:2}:{w:K.w,h:K.h}}
+function build(){
+  const F=Z.F;svg.innerHTML='';
+  const W=F.cols*U+2*P,H=F.rows*U+2*P;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('defs',{},svg).innerHTML=`<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient><pattern id="mortar" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#57524b"/><rect width="2" height="10" fill="#615c54"/></pattern>`;
+  el('rect',{x:0,y:0,width:W,height:H,fill:'var(--grout)'},svg);
+  gFix=el('g',{},svg);
+  const inHole=new Set(Z.H);
+  F.T.forEach((t,i)=>{if(inHole.has(i))return;tileRect(gFix,t,false)});
+  // mortar bed for the hole
+  for(const c of hole){const x=c%F.cols,y=Math.floor(c/F.cols);el('rect',{x:P+x*U-0.5,y:P+y*U-0.5,width:U+1,height:U+1,fill:'url(#mortar)'},gFix)}
+  gPlaced=el('g',{},svg);gPrev=el('g',{'pointer-events':'none'},svg);gMarks=el('g',{'pointer-events':'none'},svg);
+  drawPlaced();
+}
+function tileRect(parent,t,isNew){
+  const g=3,a={x:P+t.x*U+g,y:P+t.y*U+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};
+  el('rect',{...a,fill:fill(t.w,t.h,t.k),class:'tile'},parent);el('rect',{...a,fill:'url(#gl)'},parent);
+  if(isNew&&!done)el('rect',{...a,fill:'none',stroke:'var(--teal)','stroke-width':2,'stroke-opacity':.55},parent);
+}
+function crossings(){
+  // vertices where four different tiles meet and at least one is a placed tile
+  const F=Z.F,out=[];
+  const idAt=(x,y)=>{const c=cellIdx(x,y);if(hole.has(c))return owner.has(c)?'n'+owner.get(c):null;return F.g[y][x]};
+  const vs=new Set();for(const [c] of owner){const x=c%F.cols,y=Math.floor(c/F.cols);for(const [vx,vy] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]])vs.add(vx+','+vy)}
+  for(const v of vs){const [vx,vy]=v.split(',').map(Number);if(vx<=0||vy<=0||vx>=F.cols||vy>=F.rows)continue;
+    const q=[idAt(vx-1,vy-1),idAt(vx,vy-1),idAt(vx-1,vy),idAt(vx,vy)];if(q.indexOf(null)<0&&new Set(q).size===4)out.push([vx,vy])}
+  return out;
+}
+function drawPlaced(){
+  gPlaced.innerHTML='';for(const [,t] of placed)tileRect(gPlaced,t,true);
+  gMarks.innerHTML='';
+  for(const [vx,vy] of crossings()){const x=P+vx*U,y=P+vy*U;
+    el('circle',{cx:x,cy:y,r:11,fill:'#d1432d',stroke:'#fff','stroke-width':2.5},gMarks);
+    el('path',{d:`M${x-4.5} ${y-4.5}l9 9M${x+4.5} ${y-4.5}l-9 9`,stroke:'#fff','stroke-width':2.5,'stroke-linecap':'round'},gMarks)}
+}
+function trayIcon(w,h,k){const s=13,W=w*s+2,H=h*s+2;return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="1" y="1" width="${w*s}" height="${h*s}" rx="2.5" fill="${fill(w,h,k)}" stroke="rgba(0,0,0,.25)"/></svg>`}
+function renderTray(){
+  $('tray').innerHTML=Object.entries(KINDS).map(([k,K])=>{const w=k==='b'&&rotB?1:K.w,h=k==='b'&&rotB?2:K.h;
+    return `<button class="pc" data-k="${k}" aria-pressed="${sel===k}" ${inv[k]?'':'disabled'} aria-label="${K.label} tile, ${inv[k]} left${k==='b'?', tap again to rotate':''}">${trayIcon(w,h,1)}×${inv[k]}${k==='b'&&sel==='b'?'<small>↻</small>':''}</button>`}).join('');
+}
+function stat(){
+  const left=[...hole].filter(c=>!owner.has(c)).length;
+  $('stat').innerHTML=`<span><b>${left}</b><small>squares to fill</small></span>`;
+  $('hintB').disabled=done;$('clearB').disabled=done||!placed.size;
+}
+function msg(t,kind){const m=$('msg');m.textContent=t;m.className='msg '+(kind||'info')}
+
+/* ---------- placing ---------- */
+function cellAt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.floor((p.x-P)/U),y=Math.floor((p.y-P)/U);return x>=0&&y>=0&&x<Z.F.cols&&y<Z.F.rows?[x,y]:null}
+const free=(x,y)=>x>=0&&y>=0&&x<Z.F.cols&&y<Z.F.rows&&hole.has(cellIdx(x,y))&&!owner.has(cellIdx(x,y));
+// choose where the piece goes so that it covers the tapped square: prefer tapped = top-left, else any fitting offset
+function anchor(x,y){
+  const {w,h}=piece(),opts=[];
+  for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++){const ax=x-dx,ay=y-dy;let ok=true;for(let j=0;j<h&&ok;j++)for(let i=0;i<w;i++)if(!free(ax+i,ay+j)){ok=false;break}if(ok)opts.push([ax,ay])}
+  return opts[0]||null;
+}
+function preview(c){
+  gPrev.innerHTML='';if(!c||done)return;
+  const [x,y]=c;if(!hole.has(cellIdx(x,y)))return;
+  if(owner.has(cellIdx(x,y))){const t=placed.get(owner.get(cellIdx(x,y)));el('rect',{x:P+t.x*U+2,y:P+t.y*U+2,width:t.w*U-4,height:t.h*U-4,rx:5,fill:'none',stroke:'#fff','stroke-width':3,'stroke-dasharray':'6 5'},gPrev);return}
+  if(!inv[sel])return;
+  const {w,h}=piece(),a=anchor(x,y);
+  if(a){el('rect',{x:P+a[0]*U+3,y:P+a[1]*U+3,width:w*U-6,height:h*U-6,rx:4,fill:fill(w,h,1),opacity:.6,stroke:'#fff','stroke-width':2.5},gPrev)}
+  else el('rect',{x:P+x*U+3,y:P+y*U+3,width:w*U-6,height:h*U-6,rx:4,fill:'none',stroke:'#d1432d','stroke-width':2.5,'stroke-dasharray':'5 4'},gPrev);
+}
+function place(ax,ay,w,h,k){
+  const id=++nextId,t={x:ax,y:ay,w,h,k};placed.set(id,t);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)owner.set(cellIdx(ax+i,ay+j),id);
+  inv[kindOf(w,h)]--;placements++;
+  return id;
+}
+function lift(id){const t=placed.get(id);placed.delete(id);for(let j=0;j<t.h;j++)for(let i=0;i<t.w;i++)owner.delete(cellIdx(t.x+i,t.y+j));inv[kindOf(t.w,t.h)]++;return t}
+function afterChange(){
+  if(!inv[sel]){const nxt=['a','b','c'].find(k=>inv[k]);if(nxt)sel=nxt}
+  drawPlaced();renderTray();stat();
+  const X=crossings().length,left=[...hole].filter(c=>!owner.has(c)).length;
+  if(X){play('cross');msg(`That makes ${X===1?'a':X} four-corner crossing${X===1?'':'s'} (red). Pick a tile up and try another layout.`,'bad');return}
+  if(!left)win();
+}
+function win(){
+  done=true;const secs=Math.round((performance.now()-startT)/1000);
+  play('win');build();renderTray();stat();
+  const R=LS.get('retile-stats',{}),sz=$('size').value,s=R[sz]||{solved:0,clean:0,total:0,best:null};
+  s.solved++;s.total+=secs;if(!hints)s.clean++;if(s.best==null||secs<s.best)s.best=secs;R[sz]=s;LS.set('retile-stats',R);renderStats();
+  const res=$('res');
+  res.innerHTML=`<div class="info"><h2>Floor fixed!</h2><p>${fmt(secs)} · ${placements} placement${placements===1?'':'s'}${hints?` · ${hints} hint${hints===1?'':'s'}`:' · no hints'}</p></div><div class="ovb"><button class="btn pri" id="next">Next floor</button></div>`;
+  res.hidden=false;$('next').focus({preventScroll:true});
+  msg('Every tile is back and no four corners meet.','good');
+}
+const fmt=s=>s<60?`${s}s`:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function renderStats(){
+  const sz=$('size').value,s=(LS.get('retile-stats',{})[sz])||{solved:0,clean:0,total:0,best:null};
+  $('statsH').textContent=`Your record · ${SIZES[sz].name}`;
+  $('sSolved').textContent=s.solved;$('sClean').textContent=s.clean;
+  $('sBest').textContent=s.best==null?'–':fmt(s.best);$('sAvg').textContent=s.solved?fmt(Math.round(s.total/s.solved)):'–';
+}
+function hint(){
+  if(done)return;
+  const sol=Z.H.map(t=>Z.F.T[t]);
+  // a placed tile that isn't part of the solution? point it out first
+  for(const [id,t] of placed){if(!sol.some(s=>s.x===t.x&&s.y===t.y&&s.w===t.w&&s.h===t.h)){
+    hints++;play('hint');gPrev.innerHTML='';
+    const r=el('rect',{x:P+t.x*U+2,y:P+t.y*U+2,width:t.w*U-4,height:t.h*U-4,rx:5,fill:'#d1432d','fill-opacity':.35,stroke:'#d1432d','stroke-width':3},gMarks);setTimeout(()=>r.remove(),1800);
+    msg('Hint: this tile is in the wrong place.','info');return}}
+  const miss=sol.filter(s=>!placed.size||![...placed.values()].some(t=>s.x===t.x&&s.y===t.y&&s.w===t.w&&s.h===t.h));
+  if(!miss.length)return;
+  miss.sort((a,b)=>(a.w*a.h===4?0:1)-(b.w*b.h===4?0:1)||a.y-b.y||a.x-b.x);
+  const s=miss[0];hints++;play('hint');place(s.x,s.y,s.w,s.h,s.k);
+  msg(`Hint: placed a ${KINDS[kindOf(s.w,s.h)].label} tile for you.`,'info');afterChange();
+}
+function newPuzzle(){
+  msg('Laying a new floor…','info');$('svg').style.opacity=.35;
+  setTimeout(buildPuzzle,30);
+}
+function buildPuzzle(){
+  Z=makePuzzle($('size').value);$('svg').style.opacity='';
+  hole=new Set();inv={a:0,b:0,c:0};
+  for(const t of Z.H){const {x,y,w,h}=Z.F.T[t];inv[kindOf(w,h)]++;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)hole.add(j*Z.F.cols+i)}
+  placed=new Map();owner=new Map();done=false;hints=0;placements=0;startT=performance.now();
+  sel=['c','b','a'].find(k=>inv[k])||'a';rotB=false;
+  $('res').hidden=true;build();renderTray();stat();renderStats();
+  const n=Z.H.length;
+  msg(`${SIZES[$('size').value].name} floor: ${n} tiles to put back — ${inv.c} big, ${inv.b} long, ${inv.a} small. No four corners meeting.`,'info');
+}
+
+/* ---------- input ---------- */
+svg.addEventListener('click',e=>{
+  if(done)return;const c=cellAt(e);if(!c)return;const [x,y]=c,ci=cellIdx(x,y);
+  if(!hole.has(ci))return;
+  if(owner.has(ci)){const t=lift(owner.get(ci));sel=kindOf(t.w,t.h);if(sel==='b')rotB=t.h===2;play('lift');msg('Picked a tile back up.','info');afterChange();preview(c);return}
+  if(!inv[sel]){play('bad');msg('No more of that tile — pick another from the tray.','bad');return}
+  const {w,h}=piece(),a=anchor(x,y);
+  if(!a){play('bad');msg(`A ${w}×${h} tile doesn't fit there.`,'bad');return}
+  place(a[0],a[1],w,h,Math.floor(Math.random()*6));play('place',w*h);msg('Placed.','info');afterChange();preview(c);
+});
+svg.addEventListener('pointermove',e=>{if(Z&&e.pointerType==='mouse')preview(cellAt(e))});
+svg.addEventListener('pointerleave',()=>{if(gPrev)gPrev.innerHTML=''});
+$('tray').addEventListener('click',e=>{const b=e.target.closest('.pc');if(!b||b.disabled)return;const k=b.dataset.k;
+  if(k==='b'&&sel==='b')rotB=!rotB;sel=k;play('sel');renderTray()});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('select'))return;
+  if(e.key==='r'||e.key==='R'){if(sel==='b'){rotB=!rotB;renderTray();play('sel')}}
+  else if(e.key==='1'&&inv.a){sel='a';renderTray()}else if(e.key==='2'&&inv.b){sel='b';renderTray()}else if(e.key==='3'&&inv.c){sel='c';renderTray()}
+});
+$('hintB').addEventListener('click',hint);
+$('clearB').addEventListener('click',()=>{if(done)return;for(const id of [...placed.keys()])lift(id);play('lift');msg('Cleared the patch.','info');afterChange()});
+$('new').addEventListener('click',()=>setTimeout(newPuzzle,10));
+$('res').addEventListener('click',e=>{if(e.target.id==='next')setTimeout(newPuzzle,10)});
+$('size').addEventListener('change',()=>{LS.set('retile-diff',$('size').value);setTimeout(newPuzzle,10)});
+$('snd').addEventListener('click',()=>{muted=!muted;LS.set('retile-muted',muted);sndIcon()});
+$('tileSel').innerHTML=Object.entries(PALETTES).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('tileSel').value=LS.get('retile-tiles','rustic');if(!$('tileSel').value)$('tileSel').value='rustic';
+$('tileSel').addEventListener('change',()=>{LS.set('retile-tiles',$('tileSel').value);build();renderTray()});
+$('size').value=LS.get('retile-diff','medium');if(!$('size').value)$('size').value='medium';
+sndIcon();newPuzzle();
+}
+</script>
+</body>
+</html>

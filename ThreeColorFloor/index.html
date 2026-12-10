@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-Color Floor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzljOTg5MiIvPjxyZWN0IHg9IjIuNSIgeT0iMi41IiB3aWR0aD0iMTciIGhlaWdodD0iMTciIHJ4PSIyIiBmaWxsPSIjYjA3MTRmIi8+PHJlY3QgeD0iMjIiIHk9IjIuNSIgd2lkdGg9IjcuNSIgaGVpZ2h0PSIxNyIgcng9IjIiIGZpbGw9IiM4YWE2YjgiLz48cmVjdCB4PSIyLjUiIHk9IjIyIiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjIiIGZpbGw9IiNlMGM5OTkiLz48cmVjdCB4PSIxMi41IiB5PSIyMiIgd2lkdGg9IjE3IiBoZWlnaHQ9IjcuNSIgcng9IjIiIGZpbGw9IiM4YWE2YjgiLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjExIiByPSIyLjYiIGZpbGw9IiNmZmYiIHN0cm9rZT0icmdiYSgwLDAsMCwuMzUpIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm logic puzzle, same family as the other Bathroom Floor games.
+   IDEA: a bare floor of unglazed tiles waiting to be glazed in three colors.
+   PICTURE: the floor itself; tiles fill with color as you solve; clashes glow red along the grout.
+   COLOUR and TYPE: three glaze colors per scheme, warm grout, deep teal accent; Outfit + Inter.
+   LAYOUT: palette + status bar over a large board, stats panel on the right; stacks on narrow screens. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e9edee,#121a1d);--panel:light-dark(#ffffff,#1b2529);--ink:light-dark(#16211f,#e7eeec);
+ --muted:light-dark(#5d6b69,#97a6a3);--line:light-dark(#d5dcdc,#2c3a3e);--teal:light-dark(#0f6e72,#4fc1c3);
+ --bad:#d1432d;--good:#1f9a63;--grout:light-dark(#9c9892,#4c4740);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.5vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--teal)}
+.tag{color:var(--muted);margin:4px 0 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,select{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.pri{background:var(--teal);color:#fff;border-color:transparent;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pal{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 100%}
+.stat{flex:1}
+.sw{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.sw[aria-pressed=true]{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}
+.sw i{width:26px;height:26px;border-radius:6px;border:1px solid rgba(0,0,0,.2);display:block}
+.sw small{color:var(--muted);font-weight:400}
+.stat{display:flex;gap:16px;align-items:baseline;font-variant-numeric:tabular-nums}
+.stat b{font:700 22px/1 Outfit,sans-serif}.stat small{color:var(--muted);margin-left:4px}
+.icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0}
+.icon svg{width:20px;height:20px}
+.board{position:relative;background:var(--grout);border-radius:14px;padding:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.18),0 10px 30px -14px rgba(0,0,0,.4)}
+#svg{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.res{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.res[hidden]{display:none}
+.res h2{font:700 22px/1.1 Outfit,sans-serif;margin:0}
+.res .info{flex:1 1 200px}.res .info p{margin:2px 0;color:var(--muted)}
+.res .ovb{display:flex;gap:8px;flex-wrap:wrap}
+.msg{min-height:44px;margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--line)}
+.msg.good{border-left-color:var(--good)}.msg.bad{border-left-color:var(--bad)}.msg.info{border-left-color:var(--teal)}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.card h2{font:600 17px/1.2 Outfit,sans-serif;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 b{display:block;font:700 26px/1 Outfit,sans-serif}.grid2 small{color:var(--muted)}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}
+.opts select{min-height:40px;padding:0 10px;width:100%}
+ul.how{margin:0;padding-left:18px;color:var(--muted)}ul.how li{margin:3px 0}
+kbd{font:12px Inter;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.btn,select,.icon{min-height:46px}.icon{width:46px;height:46px}}
+</style>
+<div class="wrap">
+ <header>
+  <div><h1>Three-Color <span>Floor</span></h1><p class="tag">Glaze every tile in one of three colors so that no two touching tiles match.</p></div>
+  <div class="ctl">
+   <select id="size" aria-label="Floor size"><option value="small">Small floor</option><option value="medium" selected>Medium floor</option><option value="large">Large floor</option></select>
+   <button class="btn pri" id="new">New floor</button>
+  </div>
+ </header>
+ <main>
+  <div class="top">
+   <div class="pal" id="pal" role="group" aria-label="Glaze colors"></div>
+   <div class="stat" id="stat"></div>
+   <button class="btn" id="hintB">Hint</button>
+   <button class="btn" id="clearB">Clear</button>
+   <button class="icon" id="snd" aria-label="Mute sounds" title="Sound"></button>
+  </div>
+  <div class="res" id="res" hidden></div>
+  <div class="board"><svg id="svg" aria-label="Tile floor to color"></svg></div>
+  <div class="msg info" id="msg">Pick a color above, then tap tiles to glaze them.</div>
+ </main>
+ <aside>
+  <div class="card"><h2 id="statsH">Your record</h2>
+   <div class="grid2">
+    <div><b id="sSolved">0</b><small>floors glazed</small></div>
+    <div><b id="sClean">0</b><small>with no hints</small></div>
+    <div><b id="sBest">–</b><small>fastest</small></div>
+    <div><b id="sAvg">–</b><small>average time</small></div>
+   </div>
+  </div>
+  <div class="card"><h2>How to play</h2>
+   <ul class="how">
+    <li>Tiles touch when they share a stretch of grout. Touching only at a corner doesn't count.</li>
+    <li>Give every tile one of the three colors so that no two touching tiles are the same.</li>
+    <li>Tiles with a white dot are already glazed and can't change. They make the answer unique, so every tile can be worked out by logic.</li>
+    <li>A clash glows red along the grout. Tap a glazed tile with the same color again to clear it.</li>
+    <li>Keys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick a color, <kbd>0</kbd> picks the scraper.</li>
+   </ul>
+  </div>
+  <div class="card"><h2>Options</h2>
+   <div class="opts"><label for="palSel">Glazes</label><select id="palSel"></select></div>
+  </div>
+ </aside>
+</div>
+<script>
+{
+const U=44,P=10,NS='http://www.w3.org/2000/svg';
+const SIZES={small:{c:9,r:6,name:'Small'},medium:{c:12,r:8,name:'Medium'},large:{c:15,r:10,name:'Large'}};
+const WEIGHTS=[[1,1,3],[2,1,2],[1,2,2],[2,2,3]];
+const GLAZES={
+  rustic:{name:'Rustic',c:[['Terracotta','#b0714f'],['Dusty blue','#8aa6b8'],['Sand','#e0c999']]},
+  pastels:{name:'Pastels',c:[['Pink','#e3a2aa'],['Mint','#9fd1ba'],['Butter','#f0d98a']]},
+  bright:{name:'Bright',c:[['Red','#d6503e'],['Blue','#3a7fc0'],['Yellow','#f2c230']]}
+};
+const $=id=>document.getElementById(id);
+const svg=$('svg');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const glaze=()=>GLAZES[$('palSel').value]||GLAZES.rustic;
+
+/* ---------- sound ---------- */
+let AC=null,muted=LS.get('tricolor-muted',false);
+function ac(){if(muted)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const now=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,now);if(f2)o.frequency.exponentialRampToValueAtTime(f2,now+dur);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol||.15,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+dur);o.connect(g);g.connect(a.destination);o.start(now);o.stop(now+dur+.05)}
+const NOTE=[523.25,659.25,783.99];
+const SFX={
+  paint:c=>{tone(NOTE[c],0,.16,'triangle',.14);tone(NOTE[c]*2,0,.05,'sine',.05)},
+  clear:()=>tone(600,0,.1,'triangle',.12,380),
+  clash:()=>{tone(392,0,.12,'square',.06);tone(370,.1,.16,'square',.06)},
+  locked:()=>tone(200,0,.1,'triangle',.12,160),
+  sel:()=>tone(1200,0,.04,'triangle',.08),
+  hint:()=>tone(1320,0,.3,'sine',.1,1760),
+  win:()=>{[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone(f,i*.08,.5,'triangle',.14));[1046.5,1318.5,1567.98].forEach(f=>tone(f,.5,.9,'sine',.07))}
+};
+const play=(k,a)=>{try{SFX[k](a)}catch(e){}};
+function sndIcon(){$('snd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${muted?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`}
+
+/* ---------- floor, graph, solver ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genFloor(cols,rows,r){
+  const grid=Array.from({length:rows},()=>Array(cols).fill(-1)),tiles=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    if(grid[y][x]!==-1)continue;
+    const fits=(w,h)=>{if(x+w>cols||y+h>rows)return false;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(grid[j][i]!==-1)return false;return true};
+    const opts=WEIGHTS.filter(o=>fits(o[0],o[1]));
+    let t=opts.reduce((a,o)=>a+o[2],0)*r(),pick=opts[0];
+    for(const o of opts){if((t-=o[2])<0){pick=o;break}}
+    const id=tiles.length;tiles.push({x,y,w:pick[0],h:pick[1]});
+    for(let j=y;j<y+pick[1];j++)for(let i=x;i<x+pick[0];i++)grid[j][i]=id;
+  }
+  const adj=tiles.map(()=>new Set());
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const a=grid[y][x];
+    if(x+1<cols&&grid[y][x+1]!==a){adj[a].add(grid[y][x+1]);adj[grid[y][x+1]].add(a)}
+    if(y+1<rows&&grid[y+1][x]!==a){adj[a].add(grid[y+1][x]);adj[grid[y+1][x]].add(a)}}
+  return {cols,rows,grid,tiles,adj:adj.map(s=>[...s])};
+}
+// Backtracking 3-colouring (most-constrained tile first). Returns up to `cap` solutions.
+function solve(F,fixed,cap,r,nodeCap){
+  const n=F.tiles.length,col=new Array(n).fill(-1),out=[];let nodes=0;
+  for(const [v,c] of fixed){for(const u of F.adj[v])if(col[u]===c)return {out,nodes};col[v]=c}
+  const free=c=>F.adj;
+  const rec=()=>{
+    if(out.length>=cap||++nodes>nodeCap)return;
+    let best=-1,bm=0,bc=4,bd=-1;
+    for(let v=0;v<n;v++){if(col[v]>=0)continue;let m=7;for(const u of F.adj[v])if(col[u]>=0)m&=~(1<<col[u]);
+      const c=(m&1)+(m>>1&1)+(m>>2&1);if(!c)return;if(c<bc||(c===bc&&F.adj[v].length>bd)){best=v;bm=m;bc=c;bd=F.adj[v].length}}
+    if(best<0){out.push(col.slice());return}
+    const order=[0,1,2];if(r)for(let i=2;i>0;i--){const j=Math.floor(r()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+    for(const c of order)if(bm>>c&1){col[best]=c;rec();col[best]=-1;if(out.length>=cap)return}
+  };
+  rec();return {out,nodes};
+}
+function makePuzzle(sz){
+  const S=SIZES[sz];
+  for(let attempt=0;attempt<200;attempt++){
+    const r=rng(Math.floor(Math.random()*1e9)),F=genFloor(S.c,S.r,r);
+    const first=solve(F,[],1,r,50000);if(!first.out.length)continue;  // not three-colourable — try another floor
+    const sol=first.out[0],given=new Map();
+    // add clue tiles until the answer is unique
+    for(let guard=0;guard<F.tiles.length;guard++){
+      const res=solve(F,[...given],2,null,50000);
+      if(res.out.length===1)break;
+      const other=res.out.find(s=>s.some((c,i)=>c!==sol[i]))||res.out[1];
+      const diff=[];other.forEach((c,i)=>{if(c!==sol[i]&&!given.has(i))diff.push(i)});
+      const v=diff[Math.floor(r()*diff.length)];given.set(v,sol[v]);
+    }
+    if(solve(F,[...given],2,null,50000).out.length!==1)continue;
+    // then take away any clue that isn't needed, so the puzzle relies on logic, not freebies
+    const keys=[...given.keys()];for(let i=keys.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[keys[i],keys[j]]=[keys[j],keys[i]]}
+    for(const k of keys){const c=given.get(k);given.delete(k);if(solve(F,[...given],2,null,50000).out.length!==1)given.set(k,c)}
+    return {F,sol,given};
+  }
+  return null;
+}
+
+/* ---------- state + drawing ---------- */
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+let Z,col,sel=0,done,hints,startT,gTiles,gClash,gFx,tileEls=[];
+function build(){
+  const F=Z.F;svg.innerHTML='';tileEls=[];
+  const W=F.cols*U+2*P,H=F.rows*U+2*P;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('defs',{},svg).innerHTML=`<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient><pattern id="bisque" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#efece6"/><circle cx="2" cy="2" r=".9" fill="#d9d4ca"/><circle cx="6" cy="6" r=".9" fill="#d9d4ca"/></pattern>`;
+  el('rect',{x:0,y:0,width:W,height:H,fill:'var(--grout)'},svg);
+  gTiles=el('g',{},svg);
+  F.tiles.forEach((t,i)=>{const g=3,a={x:P+t.x*U+g,y:P+t.y*U+g,width:t.w*U-2*g,height:t.h*U-2*g,rx:4};
+    const base=el('rect',{...a},gTiles),gloss=el('rect',{...a,fill:'url(#gl)'},gTiles);
+    let dot=null;if(Z.given.has(i))dot=el('circle',{cx:a.x+a.width/2,cy:a.y+a.height/2,r:5,fill:'#fff',stroke:'rgba(0,0,0,.35)','stroke-width':1.5},gTiles);
+    tileEls.push({base,gloss})});
+  gClash=el('g',{'pointer-events':'none'},svg);gFx=el('g',{'pointer-events':'none'},svg);
+  paintAll();
+}
+function paintAll(){
+  const G=glaze().c;
+  Z.F.tiles.forEach((t,i)=>{const c=col[i],e=tileEls[i];
+    e.base.setAttribute('fill',c>=0?G[c][1]:'url(#bisque)');e.gloss.setAttribute('opacity',c>=0?1:.35)});
+  drawClashes();
+}
+function clashes(){
+  const F=Z.F,segs=[],bad=new Set();
+  for(let y=0;y<F.rows;y++)for(let x=0;x<F.cols;x++){const a=F.grid[y][x];
+    if(x+1<F.cols){const b=F.grid[y][x+1];if(a!==b&&col[a]>=0&&col[a]===col[b]){segs.push([x+1,y,x+1,y+1]);bad.add(a);bad.add(b)}}
+    if(y+1<F.rows){const b=F.grid[y+1][x];if(a!==b&&col[a]>=0&&col[a]===col[b]){segs.push([x,y+1,x+1,y+1]);bad.add(a);bad.add(b)}}}
+  return {segs,bad};
+}
+function drawClashes(){
+  gClash.innerHTML='';
+  for(const [x1,y1,x2,y2] of clashes().segs){const a={x1:P+x1*U,y1:P+y1*U,x2:P+x2*U,y2:P+y2*U,'stroke-linecap':'round'};
+    el('line',{...a,stroke:'#fff','stroke-width':9},gClash);el('line',{...a,stroke:'#e0281a','stroke-width':5},gClash)}
+}
+function renderPal(){
+  const G=glaze().c;
+  $('pal').innerHTML=G.map(([n,h],i)=>`<button class="sw" data-c="${i}" aria-pressed="${sel===i}" aria-label="${n}"><i style="background:${h}"></i>${n}<small>${i+1}</small></button>`).join('')+
+    `<button class="sw" data-c="-1" aria-pressed="${sel===-1}" aria-label="Scraper (clear a tile)"><i style="background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23efece6'/%3E%3Ccircle cx='2' cy='2' r='.9' fill='%23c9c3b8'/%3E%3Ccircle cx='6' cy='6' r='.9' fill='%23c9c3b8'/%3E%3C/svg%3E&quot;)"></i>Scraper<small>0</small></button>`;
+}
+function stat(){
+  const left=col.filter(c=>c<0).length;
+  $('stat').innerHTML=`<span><b>${left}</b><small>tiles left</small></span>`;
+  $('hintB').disabled=done;$('clearB').disabled=done;
+}
+function msg(t,kind){const m=$('msg');m.textContent=t;m.className='msg '+(kind||'info')}
+const fmt=s=>s<60?`${s}s`:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+
+/* ---------- play ---------- */
+function tileAt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.floor((p.x-P)/U),y=Math.floor((p.y-P)/U);return x>=0&&y>=0&&x<Z.F.cols&&y<Z.F.rows?Z.F.grid[y][x]:-1}
+function setColor(i,c){
+  col[i]=c;paintAll();stat();
+  const {bad}=clashes();
+  if(c>=0&&bad.has(i)){play('clash');msg(`That ${glaze().c[c][0].toLowerCase()} tile touches another ${glaze().c[c][0].toLowerCase()} one — see the red grout.`,'bad')}
+  else if(c>=0){play('paint',c);msg(bad.size?'Some tiles still clash (red grout).':`${col.filter(x=>x<0).length} tiles left.`,'info')}
+  else{play('clear');msg('Scraped the glaze off.','info')}
+  if(!col.some(x=>x<0)&&!bad.size)win();
+}
+function win(){
+  done=true;const secs=Math.round((performance.now()-startT)/1000);
+  play('win');stat();
+  const R=LS.get('tricolor-stats',{}),sz=$('size').value,s=R[sz]||{solved:0,clean:0,total:0,best:null};
+  s.solved++;s.total+=secs;if(!hints)s.clean++;if(s.best==null||secs<s.best)s.best=secs;R[sz]=s;LS.set('tricolor-stats',R);renderStats();
+  const res=$('res');
+  res.innerHTML=`<div class="info"><h2>Floor glazed!</h2><p>${fmt(secs)} · ${Z.F.tiles.length} tiles${hints?` · ${hints} hint${hints===1?'':'s'}`:' · no hints'}</p></div><div class="ovb"><button class="btn pri" id="next">Next floor</button></div>`;
+  res.hidden=false;$('next').focus({preventScroll:true});
+  msg('Every tile glazed and no two touching tiles match.','good');
+}
+function renderStats(){
+  const sz=$('size').value,s=(LS.get('tricolor-stats',{})[sz])||{solved:0,clean:0,total:0,best:null};
+  $('statsH').textContent=`Your record · ${SIZES[sz].name}`;
+  $('sSolved').textContent=s.solved;$('sClean').textContent=s.clean;
+  $('sBest').textContent=s.best==null?'–':fmt(s.best);$('sAvg').textContent=s.solved?fmt(Math.round(s.total/s.solved)):'–';
+}
+function flash(i,color){const t=Z.F.tiles[i];const r=el('rect',{x:P+t.x*U+2,y:P+t.y*U+2,width:t.w*U-4,height:t.h*U-4,rx:5,fill:'none',stroke:color,'stroke-width':4},gFx);setTimeout(()=>r.remove(),1800)}
+function hint(){
+  if(done)return;
+  const wrong=col.map((c,i)=>c>=0&&c!==Z.sol[i]?i:-1).filter(i=>i>=0);
+  hints++;play('hint');
+  if(wrong.length){flash(wrong[0],'#e0281a');msg("Hint: this tile's color can't be right.",'info');return}
+  // glaze the blank tile with the most glazed neighbours — the one logic reaches first
+  let best=-1,bn=-1;col.forEach((c,i)=>{if(c>=0)return;const n=Z.F.adj[i].filter(u=>col[u]>=0).length;if(n>bn){bn=n;best=i}});
+  if(best<0)return;flash(best,'#ffffff');setColor(best,Z.sol[best]);msg(`Hint: glazed one tile for you.`,'info');
+}
+function newPuzzle(){
+  msg('Laying a new floor…','info');svg.style.opacity=.35;
+  setTimeout(()=>{
+    Z=makePuzzle($('size').value);svg.style.opacity='';
+    col=new Array(Z.F.tiles.length).fill(-1);for(const [v,c] of Z.given)col[v]=c;
+    done=false;hints=0;startT=performance.now();
+    $('res').hidden=true;build();stat();renderStats();
+    msg(`${Z.F.tiles.length} tiles, ${Z.given.size} already glazed. No two touching tiles may match.`,'info');
+  },30);
+}
+
+/* ---------- input ---------- */
+svg.addEventListener('click',e=>{
+  if(done||!Z)return;const i=tileAt(e);if(i<0)return;
+  if(Z.given.has(i)){play('locked');msg('Tiles with a white dot came glazed — they stay as they are.','info');return}
+  if(sel<0){if(col[i]>=0)setColor(i,-1);return}
+  setColor(i,col[i]===sel?-1:sel);
+});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;sel=+b.dataset.c;play('sel');renderPal()});
+document.addEventListener('keydown',e=>{if(e.target.closest('select'))return;
+  if(['1','2','3'].includes(e.key)){sel=+e.key-1;renderPal()}else if(e.key==='0'){sel=-1;renderPal()}});
+$('hintB').addEventListener('click',hint);
+$('clearB').addEventListener('click',()=>{if(done)return;col=col.map((c,i)=>Z.given.has(i)?c:-1);paintAll();stat();play('clear');msg('Scraped every tile you glazed.','info')});
+$('new').addEventListener('click',newPuzzle);
+$('res').addEventListener('click',e=>{if(e.target.id==='next')newPuzzle()});
+$('size').addEventListener('change',()=>{LS.set('tricolor-size',$('size').value);newPuzzle()});
+$('snd').addEventListener('click',()=>{muted=!muted;LS.set('tricolor-muted',muted);sndIcon()});
+$('palSel').innerHTML=Object.entries(GLAZES).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('palSel').value=LS.get('tricolor-glazes','rustic');if(!$('palSel').value)$('palSel').value='rustic';
+$('palSel').addEventListener('change',()=>{LS.set('tricolor-glazes',$('palSel').value);renderPal();if(Z)paintAll()});
+$('size').value=LS.get('tricolor-size','medium');if(!$('size').value)$('size').value='medium';
+sndIcon();renderPal();newPuzzle();
+}
+</script>
+</body>
+</html>
